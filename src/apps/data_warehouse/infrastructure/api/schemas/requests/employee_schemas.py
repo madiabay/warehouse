@@ -1,3 +1,4 @@
+from typing import Dict
 from datetime import date, datetime
 from pydantic import BaseModel, Field, validator
 
@@ -15,7 +16,18 @@ class CreateEmployeeSchema(BaseModel):
     enterprise_name: str = Field(..., alias="Наименование предприятия", description="Наименование предприятия")
     
     class Config:
-        allow_population_by_field_name = True
+        populate_by_name = True
+    
+    @classmethod
+    def get_all_aliases(cls) -> Dict[str, str]:
+        """Get all field aliases as {field_name: alias}."""
+        aliases = {}
+        for field_name, field_info in cls.model_fields.items():
+            if field_info.alias:
+                aliases[field_name] = field_info.alias
+            else:
+                aliases[field_name] = field_name
+        return aliases
     
     @validator('iin')
     def validate_iin(cls, v):
@@ -55,7 +67,18 @@ class CreateEmployeeHealthMetricSchema(BaseModel):
     exam_status: ExamStatus = Field(..., alias="Итог осмотра", description="Результат осмотра")
 
     class Config:
-        allow_population_by_field_name = True
+        populate_by_name = True
+    
+    @classmethod
+    def get_all_aliases(cls) -> Dict[str, str]:
+        """Get all field aliases as {field_name: alias}."""
+        aliases = {}
+        for field_name, field_info in cls.model_fields.items():
+            if field_info.alias:
+                aliases[field_name] = field_info.alias
+            else:
+                aliases[field_name] = field_name
+        return aliases
     
     @validator('iin')
     def validate_iin(cls, v):

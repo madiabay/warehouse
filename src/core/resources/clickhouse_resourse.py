@@ -21,8 +21,6 @@ def clickhouse_client_resource(
     
     client = None
     try:
-        logger.info(f"Creating ClickHouse client for {host}:{port}/{database}")
-        
         client = clickhouse_connect.get_client(
             host=host,
             port=port,

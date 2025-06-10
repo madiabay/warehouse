@@ -4,7 +4,6 @@ from src.apps.data_warehouse.interfaces.repository_interfaces import (
 )
 from src.apps.data_warehouse.services.excel_service import ExcelService
 from src.apps.data_warehouse.exceptions import ClickHouseInsertError
-from src.core.logger import LoggerService
 
 
 class DataWarehouseService:
@@ -12,11 +11,9 @@ class DataWarehouseService:
         self,
         excel_service: ExcelService,
         clickhouse_repository: ClickHouseRepositoryInterface,
-        logger: LoggerService,
     ):
         self._excel_service = excel_service
         self._clickhouse_repository = clickhouse_repository
-        self._logger = logger
 
     async def import_excel_data(
         self,
@@ -26,7 +23,6 @@ class DataWarehouseService:
         try:
             df = await self._excel_service.parse_excel_file(file=file)
             
-            self._logger.info("Starting data validation")
             employees_valid_df, employee_health_metrics_valid_df = self._excel_service.validate_dataframe_rows(
                 df=df
             )
@@ -44,8 +40,6 @@ class DataWarehouseService:
                     table_name="default.employee_health_metrics",
                     batch_size=batch_size
                 )
-            
-            self._logger.info(f"File import '{file.filename}' completed successfully.")
             
             return f"Inserted {len(employees_valid_df)} employee records and {len(employee_health_metrics_valid_df)} health metric records."
         

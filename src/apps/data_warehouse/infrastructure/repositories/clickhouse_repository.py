@@ -34,23 +34,14 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         try:
             total_rows = len(data)
             
-            if total_rows <= batch_size:
+            for start in range(0, total_rows, batch_size):
+                batch_df = data.iloc[start : start + batch_size]
                 await asyncio.get_event_loop().run_in_executor(
                     None,
                     self._client.insert_df,
                     table_name,
-                    data
+                    batch_df
                 )
-            else:
-                for i in range(0, total_rows, batch_size):
-                    batch_df = data.iloc[i:i + batch_size]
-                    
-                    await asyncio.get_event_loop().run_in_executor(
-                        None,
-                        self._client.insert_df,
-                        table_name,
-                        batch_df
-                    )
             self._logger.info(
                 f"Successfully inserted {total_rows} records into table '{table_name}'"
             )

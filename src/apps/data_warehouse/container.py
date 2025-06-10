@@ -30,14 +30,10 @@ class DataWarehouseContainer(containers.DeclarativeContainer):
     )
 
     # Services
-    excel_service = providers.Singleton(
-        ExcelService,
-        logger=logger,
-    )
+    excel_service = providers.Singleton(ExcelService)
 
     data_warehouse_service = providers.Factory(
         DataWarehouseService,
         excel_service=excel_service,
         clickhouse_repository=clickhouse_repository,
-        logger=logger,
     )
