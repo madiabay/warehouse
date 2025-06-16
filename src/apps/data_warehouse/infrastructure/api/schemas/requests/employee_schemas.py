@@ -1,8 +1,8 @@
-from typing import Dict
+from typing import Dict, Optional
 from datetime import date, datetime
 from pydantic import BaseModel, Field, validator
 
-from src.apps.data_warehouse.domain.enums import ExamStatus
+from src.apps.data_warehouse.domain.enums import ExamStatus, RejectionReason
 
 
 class CreateEmployeeSchema(BaseModel):
@@ -65,6 +65,11 @@ class CreateEmployeeHealthMetricSchema(BaseModel):
     spo2: int = Field(..., alias="SpO2", description="Сатурация кислорода", ge=70, le=100)
     exam_date: date = Field(..., alias="Дата прохождения осмотра", description="Дата осмотра")
     exam_status: ExamStatus = Field(..., alias="Итог осмотра", description="Результат осмотра")
+    rejection_reason: Optional[RejectionReason] = Field(
+        None,
+        alias="Причина недопуска",
+        description="Причина недопуска в случае неудовлетворительного результата"
+    )
 
     class Config:
         populate_by_name = True

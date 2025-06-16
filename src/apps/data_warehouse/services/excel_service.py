@@ -87,6 +87,7 @@ class ExcelService:
                     spo2=row_dict[employee_health_aliases['spo2']],
                     exam_date=row_dict[employee_health_aliases['exam_date']],
                     exam_status=row_dict[employee_health_aliases['exam_status']],
+                    rejection_reason=row_dict[employee_health_aliases['rejection_reason']],
                 )
                 employee_health_metrics_valid_rows.append(employee_health_data.model_dump())
                 

@@ -1,9 +1,11 @@
+from datetime import date
 from fastapi import UploadFile
 from src.apps.data_warehouse.interfaces.repository_interfaces import (
     ClickHouseRepositoryInterface,
 )
 from src.apps.data_warehouse.services.excel_service import ExcelService
 from src.apps.data_warehouse.exceptions import ClickHouseInsertError
+from src.core.settings import project_settings
 
 
 class DataWarehouseService:
@@ -30,14 +32,14 @@ class DataWarehouseService:
             if not employees_valid_df.empty:
                 await self._clickhouse_repository.insert_dataframes(
                     data=employees_valid_df,
-                    table_name="default.employees",
+                    table_name=f"{project_settings.clickhouse.CLICKHOUSE_DATABASE}.employees",
                     batch_size=batch_size
                 )
             
             if not employee_health_metrics_valid_df.empty:
                 await self._clickhouse_repository.insert_dataframes(
                     data=employee_health_metrics_valid_df,
-                    table_name="default.employee_health_metrics",
+                    table_name=f"{project_settings.clickhouse.CLICKHOUSE_DATABASE}.employee_health_metrics",
                     batch_size=batch_size
                 )
             
@@ -49,3 +51,6 @@ class DataWarehouseService:
                 status_code=500,
                 detail=error_msg
             )
+    
+    async def get_prommed_exam_statistics(self, date_from: date, date_to: date):
+        return await self._clickhouse_repository.get_prommed_exam_statistics(date_from=date_from, date_to=date_to)

@@ -6,7 +6,7 @@ from clickhouse_connect.driver import Client
 from src.core.logger import LoggerService
 from src.core.utils import get_routers
 from src.core.settings import project_settings
-from src.core.services.clickhouse_init_service import ClickHouseInitService
+
 from src.core.resources.fastapi_resource import FastAPIResource
 from src.core.resources.uvicorn_resource import uvicorn_server_resource
 from src.core.resources.clickhouse_resourse import clickhouse_client_resource
@@ -62,12 +62,6 @@ class CoreContainer(containers.DeclarativeContainer):
         user=project_settings.clickhouse.CLICKHOUSE_USER,
         password=project_settings.clickhouse.CLICKHOUSE_PASSWORD,
         secure=project_settings.clickhouse.CLICKHOUSE_SECURE,
-        logger=logger,
-    )
-
-    clickhouse_init_service = providers.Singleton(
-        ClickHouseInitService,
-        clickhouse_client=clickhouse_client,
         logger=logger,
     )
 

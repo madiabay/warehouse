@@ -2,6 +2,7 @@ import asyncio
 
 import pandas as pd
 from clickhouse_connect.driver import Client
+from datetime import date
 
 from src.apps.data_warehouse.exceptions import (
     ClickHouseInsertError,
@@ -10,6 +11,7 @@ from src.apps.data_warehouse.interfaces.repository_interfaces import (
     ClickHouseRepositoryInterface,
 )
 from src.core.logger import LoggerService
+from src.core.settings import project_settings
 
 
 class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
@@ -66,3 +68,33 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         except Exception as e:
             self._logger.error(f"Error connecting to ClickHouse: {str(e)}")
             return False
+    
+    async def get_prommed_exam_statistics(self, date_from: date, date_to: date):
+        query = f"""
+            SELECT
+                exam_date,
+                count(*) AS total_exams,
+                countIf(exam_status = 'Недопуск') AS total_reject,
+                round((total_reject / total_exams) * 100, 2) AS reject_percent,
+                round(100 - reject_percent, 2) AS passed_percent,
+                rejection_reason,
+                countIf(rejection_reason IS NOT NULL) AS reason_count,
+                if(total_reject = 0, 0, round((reason_count / total_reject) * 100, 2)) AS reason_percent
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.employee_health_metrics
+            WHERE exam_date >= %(date_from)s AND exam_date <= %(date_to)s
+            GROUP BY
+                exam_date,
+                rejection_reason
+        """
+
+        result = await asyncio.get_event_loop().run_in_executor(
+            None,
+            self._client.query,
+            query,
+            {'date_from': date_from, 'date_to': date_to}
+        )
+        columns = result.column_names
+        rows = result.result_rows
+        data = [dict(zip(columns, row)) for row in rows]
+
+        return data

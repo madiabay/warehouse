@@ -46,13 +46,6 @@ class Entrypoint:
     async def startup(self) -> None:
         await asyncify(self._container.init_resources())
         wire_subcontainers(self._container)
-        
-        # Initialize ClickHouse
-        try:
-            clickhouse_init_service = self._container.clickhouse_init_service()
-            await clickhouse_init_service.initialize_database()
-        except Exception as e:
-            self._logger.error(f"Failed to initialize ClickHouse: {e}")
 
     async def shutdown(self) -> None:
         await asyncify(self._container.shutdown_resources())
