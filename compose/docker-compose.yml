@@ -1,0 +1,49 @@
+name: data-warehouse-service
+
+services:
+  data-warehouse:
+    container_name: data-warehouse-dev
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    env_file:
+      - ../.envs/app/dev.env
+    ports:
+      - "8004:8004"
+    volumes:
+      - ..:/app
+    networks:
+      - mis_orkendeu_network
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+
+  clickhouse:
+    container_name: clickhouse-dev
+    image: clickhouse/clickhouse-server:25.3
+    ports:
+      - "9000:9000"   # Native protocol port
+      - "8123:8123"   # HTTP interface port
+    env_file:
+      - ../.envs/clickhouse/dev.env
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse/
+      - clickhouse_logs:/var/log/clickhouse-server/
+    networks:
+      - mis_orkendeu_network
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  db_data:
+  clickhouse_data:
+  clickhouse_logs:
+
+networks:
+  mis_orkendeu_network:
+    external: true
