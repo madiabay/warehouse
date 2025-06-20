@@ -10,9 +10,9 @@ from src.core.settings import project_settings
 async def _create_tables(client: Client, logger: LoggerService) -> None:
     tables = [
         {
-            "name": "employees",
+            "name": "prommed",
             "query": f"""
-            CREATE TABLE IF NOT EXISTS {project_settings.clickhouse.CLICKHOUSE_DATABASE}.employees (
+            CREATE TABLE IF NOT EXISTS {project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed (
                 iin FixedString(12),
                 full_name String,
                 birth_date Date32,
@@ -21,23 +21,13 @@ async def _create_tables(client: Client, logger: LoggerService) -> None:
                 department_name String,
                 branch_name String,
                 enterprise_name String,
-                updated_at DateTime DEFAULT now()
-            ) ENGINE = ReplacingMergeTree(updated_at)
-            ORDER BY iin;
-            """
-        },
-        {
-            "name": "employee_health_metrics",
-            "query": f"""
-            CREATE TABLE IF NOT EXISTS {project_settings.clickhouse.CLICKHOUSE_DATABASE}.employee_health_metrics (
-                iin FixedString(12),
                 body_temperature Float32,
                 alcohol_level Float32,
                 blood_pressure_upper UInt16,
                 blood_pressure_lower UInt16,
                 spo2 UInt8,
-                exam_date Date,
-                exam_status Enum8('Допуск' = 1, 'Недопуск' = 2),
+                date_of_check Date,
+                check_status Enum8('Допуск' = 1, 'Недопуск' = 2),
                 rejection_reason Nullable(Enum8(
                     'Температура' = 1,
                     'Алкоголь' = 2,
@@ -45,14 +35,14 @@ async def _create_tables(client: Client, logger: LoggerService) -> None:
                     'SpO2' = 4
                 ))
             ) ENGINE = MergeTree()
-            ORDER BY (iin, exam_date);
+            ORDER BY (iin, date_of_check);
             """
         }
     ]
 
     for table in tables:
         try:
-            await asyncio.get_event_loop().run_in_executor(
+            await asyncio.get_running_loop().run_in_executor(
                 None,
                 client.command,
                 table["query"]

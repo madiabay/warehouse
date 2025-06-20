@@ -8,9 +8,8 @@ from src.apps.data_warehouse.exceptions import (
     InvalidExcelFormatError,
     DataValidationError,
 )
-from src.apps.data_warehouse.infrastructure.api.schemas.requests.employee_schemas import (
-    CreateEmployeeSchema,
-    CreateEmployeeHealthMetricSchema,
+from src.apps.data_warehouse.infrastructure.api.schemas.requests.prommed_requests import (
+    CreatePrommedSchema,
 )
 
 
@@ -33,14 +32,12 @@ class ExcelService:
                 }
             )
 
-            if df.empty:
+            df_clean = df.dropna(how='all')
+            if df_clean.empty:
                 raise InvalidExcelFormatError(
                     status_code=400,
                     detail="Excel file is empty or has no data."
                 )
-            
-            # Remove empty rows
-            df_clean = df.dropna(how='all')
 
             return df_clean
         
@@ -54,43 +51,37 @@ class ExcelService:
         self, 
         df: pd.DataFrame,
     ):
-        employees_valid_rows = []
-        employee_health_metrics_valid_rows = []
-        
-        for index, row in df.iterrows():
+        prommed_schema_aliases = CreatePrommedSchema.get_all_aliases()
+        df_clean = df.where(pd.notnull(df), None)
+        column_mapping = {alias: field_name for field_name, alias in prommed_schema_aliases.items()}
+        df_clean = df_clean.rename(columns=column_mapping)
+
+        fields_to_update = ['iin', 'birth_date', 'date_of_check', 'employee_number']
+
+        for index, row_data in df_clean.iterrows():
             try:
-                # Конвертируем строку в словарь, заменяя NaN на None
-                row_dict = row.to_dict()
-                row_dict = {k: (None if pd.isna(v) else v) for k, v in row_dict.items()}
-                
-                # Валидируем через Pydantic схему
-                employee_aliases = CreateEmployeeSchema.get_all_aliases()
-                employee_data = CreateEmployeeSchema(
-                    iin=row_dict[employee_aliases['iin']],
-                    full_name=row_dict[employee_aliases['full_name']],
-                    birth_date=row_dict[employee_aliases['birth_date']],
-                    employee_number=row_dict[employee_aliases['employee_number']],
-                    job_title=row_dict[employee_aliases['job_title']],
-                    department_name=row_dict[employee_aliases['department_name']],
-                    branch_name=row_dict[employee_aliases['branch_name']],
-                    enterprise_name=row_dict[employee_aliases['enterprise_name']],
+                validated_schema = CreatePrommedSchema(
+                    iin=row_data['iin'],
+                    full_name=row_data['full_name'],
+                    birth_date=row_data['birth_date'],
+                    employee_number=row_data['employee_number'],
+                    job_title=row_data['job_title'],
+                    department_name=row_data['department_name'],
+                    branch_name=row_data['branch_name'],
+                    enterprise_name=row_data['enterprise_name'],
+                    body_temperature=row_data['body_temperature'],
+                    alcohol_level=row_data['alcohol_level'],
+                    blood_pressure_upper=row_data['blood_pressure_upper'],
+                    blood_pressure_lower=row_data['blood_pressure_lower'],
+                    spo2=row_data['spo2'],
+                    date_of_check=row_data['date_of_check'],
+                    check_status=row_data['check_status'],
+                    rejection_reason=row_data['rejection_reason'],
                 )
-                
-                employees_valid_rows.append(employee_data.model_dump())
-                employee_health_aliases = CreateEmployeeHealthMetricSchema.get_all_aliases()
-                employee_health_data = CreateEmployeeHealthMetricSchema(
-                    iin=row_dict[employee_health_aliases['iin']],
-                    body_temperature=row_dict[employee_health_aliases['body_temperature']],
-                    alcohol_level=row_dict[employee_health_aliases['alcohol_level']],
-                    blood_pressure_upper=row_dict[employee_health_aliases['blood_pressure_upper']],
-                    blood_pressure_lower=row_dict[employee_health_aliases['blood_pressure_lower']],
-                    spo2=row_dict[employee_health_aliases['spo2']],
-                    exam_date=row_dict[employee_health_aliases['exam_date']],
-                    exam_status=row_dict[employee_health_aliases['exam_status']],
-                    rejection_reason=row_dict[employee_health_aliases['rejection_reason']],
-                )
-                employee_health_metrics_valid_rows.append(employee_health_data.model_dump())
-                
+
+                for field in fields_to_update:
+                    df_clean.loc[index, field] = getattr(validated_schema, field)
+
             except KeyError as e:
                 missing_column = e.args[0]
                 error_message = (
@@ -116,9 +107,5 @@ class ExcelService:
                     status_code=400,
                     detail=error_message
                 )
-
-        # Создаем DataFrame из валидных строк
-        employees_valid_df = pd.DataFrame(employees_valid_rows) if employees_valid_rows else pd.DataFrame()
-        employee_health_metrics_valid_df = pd.DataFrame(employee_health_metrics_valid_rows) if employee_health_metrics_valid_rows else pd.DataFrame()
-
-        return employees_valid_df, employee_health_metrics_valid_df
+            
+        return df_clean
