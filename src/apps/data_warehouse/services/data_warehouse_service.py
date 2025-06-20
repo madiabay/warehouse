@@ -25,25 +25,18 @@ class DataWarehouseService:
         try:
             df = await self._excel_service.parse_excel_file(file=file)
             
-            employees_valid_df, employee_health_metrics_valid_df = self._excel_service.validate_dataframe_rows(
+            prommed_valid_df = self._excel_service.validate_dataframe_rows(
                 df=df
             )
             
-            if not employees_valid_df.empty:
+            if not prommed_valid_df.empty:
                 await self._clickhouse_repository.insert_dataframes(
-                    data=employees_valid_df,
-                    table_name=f"{project_settings.clickhouse.CLICKHOUSE_DATABASE}.employees",
+                    data=prommed_valid_df,
+                    table_name=f"{project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed",
                     batch_size=batch_size
                 )
             
-            if not employee_health_metrics_valid_df.empty:
-                await self._clickhouse_repository.insert_dataframes(
-                    data=employee_health_metrics_valid_df,
-                    table_name=f"{project_settings.clickhouse.CLICKHOUSE_DATABASE}.employee_health_metrics",
-                    batch_size=batch_size
-                )
-            
-            return f"Inserted {len(employees_valid_df)} employee records and {len(employee_health_metrics_valid_df)} health metric records."
+            return f"Inserted {len(prommed_valid_df)} prommed records."
         
         except Exception as e:
             error_msg = f"Unexpected error during import: {str(e)}"

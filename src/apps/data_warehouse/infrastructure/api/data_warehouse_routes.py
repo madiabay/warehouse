@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 
 from src.apps.data_warehouse.container import DataWarehouseContainer
 from src.apps.data_warehouse.services.data_warehouse_service import DataWarehouseService
-from src.apps.data_warehouse.infrastructure.api.schemas.responses.prommed_schemas import HealthExamStatisticsItemSchema
+from src.apps.data_warehouse.infrastructure.api.schemas.responses.prommed_responses import HealthExamStatisticsItemSchema
 
 data_warehouse_router = APIRouter()
 
@@ -47,10 +47,10 @@ async def get_prommed_exam_statistics(
     ),
 ) -> List[HealthExamStatisticsItemSchema]:
     prommed_exam_statistics = await data_warehouse_service.get_prommed_exam_statistics(date_from=date_from, date_to=date_to)
-
+    
     return [
         HealthExamStatisticsItemSchema(
-            exam_date=prommed_exam_statistic['exam_date'],
+            date_of_check=prommed_exam_statistic['date_of_check'],
             total_exams=prommed_exam_statistic['total_exams'],
             total_reject=prommed_exam_statistic['total_reject'],
             reject_percent=prommed_exam_statistic['reject_percent'],

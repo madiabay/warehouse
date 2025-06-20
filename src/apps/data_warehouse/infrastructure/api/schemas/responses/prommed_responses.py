@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 
 class HealthExamStatisticsItemSchema(BaseModel):
-    exam_date: date
+    date_of_check: date
     total_exams: int
     total_reject: int
     reject_percent: float

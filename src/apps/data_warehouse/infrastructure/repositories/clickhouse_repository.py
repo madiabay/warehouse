@@ -38,7 +38,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             
             for start in range(0, total_rows, batch_size):
                 batch_df = data.iloc[start : start + batch_size]
-                await asyncio.get_event_loop().run_in_executor(
+                await asyncio.get_running_loop().run_in_executor(
                     None,
                     self._client.insert_df,
                     table_name,
@@ -58,7 +58,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
 
     async def check_connection(self) -> bool:
         try:
-            await asyncio.get_event_loop().run_in_executor(
+            await asyncio.get_running_loop().run_in_executor(
                 None,
                 self._client.command,
                 "SELECT 1"
@@ -72,26 +72,29 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
     async def get_prommed_exam_statistics(self, date_from: date, date_to: date):
         query = f"""
             SELECT
-                exam_date,
+                date_of_check,
                 count(*) AS total_exams,
-                countIf(exam_status = 'Недопуск') AS total_reject,
+                countIf(check_status = 'Недопуск') AS total_reject,
                 round((total_reject / total_exams) * 100, 2) AS reject_percent,
                 round(100 - reject_percent, 2) AS passed_percent,
                 rejection_reason,
                 countIf(rejection_reason IS NOT NULL) AS reason_count,
                 if(total_reject = 0, 0, round((reason_count / total_reject) * 100, 2)) AS reason_percent
-            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.employee_health_metrics
-            WHERE exam_date >= %(date_from)s AND exam_date <= %(date_to)s
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed
+            WHERE date_of_check >= %(date_from)s AND date_of_check <= %(date_to)s
             GROUP BY
-                exam_date,
+                date_of_check,
                 rejection_reason
         """
 
-        result = await asyncio.get_event_loop().run_in_executor(
+        result = await asyncio.get_running_loop().run_in_executor(
             None,
             self._client.query,
             query,
-            {'date_from': date_from, 'date_to': date_to}
+            {
+                'date_from': date_from, 
+                'date_to': date_to
+            }
         )
         columns = result.column_names
         rows = result.result_rows
