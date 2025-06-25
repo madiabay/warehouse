@@ -27,7 +27,7 @@ build:
 
 deploy:
   stage: deploy
-  image: python:3.11-slim
+  image: python:3.11
   before_script:
     - apt-get update && apt-get install -y curl gnupg gettext ca-certificates
     - curl -LO https://dl.k8s.io/release/v1.28.7/bin/linux/amd64/kubectl
