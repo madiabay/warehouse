@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: data-warehouse-service
+  labels:
+    app: data-warehouse-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: data-warehouse-service
+  template:
+    metadata:
+      name: data-warehouse-service
+      labels:
+        app: data-warehouse-service
+    spec:
+      containers:
+        - name: data-warehouse-service
+          image: ${IMAGE}:${TAG}
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8004
+          envFrom:
+            - configMapRef:
+                name: data-warehouse-config
+            - secretRef:
+                name: data-warehouse-secret
+      restartPolicy: Always

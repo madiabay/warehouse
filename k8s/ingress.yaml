@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: data-warehouse-service
+  annotations:
+    konghq.com/strip-path: "true"
+spec:
+  ingressClassName: kong
+  rules:
+    - host: api.dzhandosoft.kz
+      http:
+        paths:
+          - path: /data-warehouse-service
+            pathType: Prefix
+            backend:
+              service:
+                name: data-warehouse-service
+                port:
+                  number: 80

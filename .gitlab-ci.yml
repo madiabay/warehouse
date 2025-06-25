@@ -1,0 +1,47 @@
+stages:
+  - build
+  - deploy
+
+default:
+  tags:
+    - k8s
+
+variables:
+  CI_REGISTRY: front.dzhandosoft.kz
+  CI_REGISTRY_IMAGE: $CI_REGISTRY/mis/data-warehouse-service
+  IMAGE: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG
+  LATEST_IMAGE: $IMAGE:latest
+  TAG: $CI_COMMIT_REF_SLUG-$CI_PIPELINE_ID-$CI_COMMIT_SHORT_SHA
+
+build:
+  stage: build
+  image: docker:latest
+  tags:
+    - docker
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
+    - docker build -t "$IMAGE:$TAG" -f docker/Dockerfile .
+    - docker tag "$IMAGE:$TAG" "$LATEST_IMAGE"
+    - docker push "$IMAGE:$TAG"
+    - docker push "$LATEST_IMAGE"
+
+deploy:
+  stage: deploy
+  image: python:3.11-slim
+  before_script:
+    - apt-get update && apt-get install -y curl gnupg gettext ca-certificates
+    - curl -LO https://dl.k8s.io/release/v1.28.7/bin/linux/amd64/kubectl
+    - install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+  script:
+    - echo "$KUBECONFIG_YAML" | base64 -d > kubeconfig.yaml
+    - export KUBECONFIG=kubeconfig.yaml
+    - envsubst < k8s/secret.template.yaml > k8s/secret.yaml
+    - envsubst < k8s/deployment.yaml > k8s/deployment-rendered.yaml
+
+    - kubectl apply -f k8s/secret.yaml
+    - kubectl apply -f k8s/ConfigMap.yaml
+    - kubectl apply -f k8s/deployment-rendered.yaml
+    - kubectl apply -f k8s/deployment-service.yaml
+    - kubectl apply -f k8s/ingress.yaml
+  only:
+    - dev
