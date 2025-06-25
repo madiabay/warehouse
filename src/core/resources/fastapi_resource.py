@@ -17,6 +17,8 @@ def FastAPIResource(
         title=project_name,
         version=project_version,
         debug=debug,
+        root_path="/data-warehouse-service",
+        openapi_url="/openapi.json" if enable_docs else None,
         docs_url="/docs" if enable_docs else None,
     )
 
