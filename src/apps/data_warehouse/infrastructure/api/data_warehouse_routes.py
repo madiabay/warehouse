@@ -1,12 +1,19 @@
 from datetime import date
-from typing import List
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Query
 from fastapi.responses import JSONResponse
+from typing import List, Optional
 
 from src.apps.data_warehouse.container import DataWarehouseContainer
 from src.apps.data_warehouse.services.data_warehouse_service import DataWarehouseService
-from src.apps.data_warehouse.infrastructure.api.schemas.responses.prommed_responses import HealthExamStatisticsItemSchema
+from src.apps.data_warehouse.infrastructure.api.schemas.responses.prommed_responses import (
+    HealthExamStatisticsItemSchema,
+    TopRejectedEmployeeSchema,
+    RejectedEmployeeSchema,
+    RejectionStatisticsResponseSchema,
+    DepartmentRejectionStatisticsSchema,
+    DailyRejectionStatisticsSchema,
+)
 
 data_warehouse_router = APIRouter()
 
@@ -37,27 +44,168 @@ async def parse_excel_file(
         )
 
 
-@data_warehouse_router.get("/prommed-exam-statistics", response_model=List[HealthExamStatisticsItemSchema])
+@data_warehouse_router.get("/general-statistics", response_model=HealthExamStatisticsItemSchema)
 @inject
-async def get_prommed_exam_statistics(
+async def get_general_statistics(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
     date_to: date = Query(..., description="Date in format YYYY-MM-DD"),
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
-) -> List[HealthExamStatisticsItemSchema]:
-    prommed_exam_statistics = await data_warehouse_service.get_prommed_exam_statistics(date_from=date_from, date_to=date_to)
-    
+) -> HealthExamStatisticsItemSchema:
+    general_statistics = await data_warehouse_service.get_general_statistics(
+        date_from=date_from,
+        date_to=date_to
+    )
+
+    return HealthExamStatisticsItemSchema(
+        total_checks=general_statistics['total_checks'],
+        rejection_percent=general_statistics['rejection_percent'],
+        approval_percent=general_statistics['approval_percent'],
+        arterial_pressure_rejection_percent=general_statistics['arterial_pressure_rejection_percent'],
+        temperature_rejection_percent=general_statistics['temperature_rejection_percent'],
+        alcohol_rejection_percent=general_statistics['alcohol_rejection_percent'],
+        spo2_rejection_percent=general_statistics['spo2_rejection_percent']
+    )
+
+
+@data_warehouse_router.get("/top-rejected-employees", response_model=List[TopRejectedEmployeeSchema])
+@inject
+async def get_top_rejected_employees(
+    date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
+    date_to: date = Query(..., description="Date in format YYYY-MM-DD"),
+    department_name: Optional[str] = Query(None, description="Department name (optional)"),
+    limit: int = Query(10, description="Limit for results (default 10)"),
+    data_warehouse_service: DataWarehouseService = Depends(
+        Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+) -> List[TopRejectedEmployeeSchema]:
+    top_rejected_employees = await data_warehouse_service.get_top_rejected_employees(
+        date_from=date_from,
+        date_to=date_to,
+        department_name=department_name,
+        limit=limit
+    )
+
     return [
-        HealthExamStatisticsItemSchema(
-            date_of_check=prommed_exam_statistic['date_of_check'],
-            total_exams=prommed_exam_statistic['total_exams'],
-            total_reject=prommed_exam_statistic['total_reject'],
-            reject_percent=prommed_exam_statistic['reject_percent'],
-            passed_percent=prommed_exam_statistic['passed_percent'],
-            rejection_reason=prommed_exam_statistic['rejection_reason'],
-            reason_count=prommed_exam_statistic['reason_count'],
-            reason_percent=prommed_exam_statistic['reason_percent']
+        TopRejectedEmployeeSchema(
+            full_name=employee['full_name'],
+            total_rejections=employee['total_rejections']
         )
-        for prommed_exam_statistic in prommed_exam_statistics
+        for employee in top_rejected_employees
     ]
+
+
+@data_warehouse_router.get("/list-rejected-employees", response_model=List[RejectedEmployeeSchema])
+@inject
+async def get_list_rejected_employees(
+    date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
+    date_to: date = Query(..., description="Date in format YYYY-MM-DD"),
+    department_name: Optional[str] = Query(None, description="Department name (optional)"),
+    limit: int = Query(10, description="Limit for results (default 10)"),
+    data_warehouse_service: DataWarehouseService = Depends(
+        Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+) -> List[RejectedEmployeeSchema]:
+    rejected_employees = await data_warehouse_service.get_list_rejected_employees(
+        date_from=date_from,
+        date_to=date_to,
+        department_name=department_name,
+        limit=limit
+    )
+
+    return [
+        RejectedEmployeeSchema(
+            full_name=employee['full_name'],
+            job_title=employee['job_title'],
+            department_name=employee['department_name'],
+            date_of_check=employee['date_of_check'],
+            rejection_reason=employee['rejection_reason']
+        )
+        for employee in rejected_employees
+    ]
+
+
+@data_warehouse_router.get("/rejection-reasons-statistics", response_model=RejectionStatisticsResponseSchema)
+@inject
+async def get_rejection_reasons_statistics(
+    date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
+    date_to: date = Query(..., description="Date in format YYYY-MM-DD"),
+    department_name: Optional[str] = Query(None, description="Department name (optional)"),
+    data_warehouse_service: DataWarehouseService = Depends(
+        Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+) -> RejectionStatisticsResponseSchema:
+    rejection_stats = await data_warehouse_service.get_rejection_reasons_statistics(
+        date_from=date_from,
+        date_to=date_to,
+        department_name=department_name
+    )
+
+    return RejectionStatisticsResponseSchema(
+        total_rejections=rejection_stats['total_rejections'],
+        rejection_reasons=rejection_stats['rejection_reasons']
+    )
+
+
+@data_warehouse_router.get("/department-rejections-statistics", response_model=List[DepartmentRejectionStatisticsSchema])
+@inject
+async def get_department_rejections_statistics(
+    date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
+    date_to: date = Query(..., description="Date in format YYYY-MM-DD"),
+    department_name: Optional[str] = Query(None, description="Department name (optional)"),
+    data_warehouse_service: DataWarehouseService = Depends(
+        Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+) -> List[DepartmentRejectionStatisticsSchema]:
+    department_stats = await data_warehouse_service.get_department_rejections_statistics(
+        date_from=date_from,
+        date_to=date_to,
+        department_name=department_name
+    )
+
+    return [
+        DepartmentRejectionStatisticsSchema(
+            department_name=dept['department_name'],
+            department_rejection_count=dept['department_rejection_count'],
+            department_rejection_percentage=dept['department_rejection_percentage']
+        )
+        for dept in department_stats
+    ]
+
+
+@data_warehouse_router.get("/daily-rejections-statistics", response_model=List[DailyRejectionStatisticsSchema])
+@inject
+async def get_daily_rejections_statistics(
+    date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
+    date_to: date = Query(..., description="Date in format YYYY-MM-DD"),
+    department_name: Optional[str] = Query(None, description="Department name (optional)"),
+    data_warehouse_service: DataWarehouseService = Depends(
+        Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+) -> List[DailyRejectionStatisticsSchema]:
+    daily_stats = await data_warehouse_service.get_daily_rejections_statistics(
+        date_from=date_from,
+        date_to=date_to,
+        department_name=department_name
+    )
+
+    return [
+        DailyRejectionStatisticsSchema(
+            date_of_check=day['date_of_check'],
+            date_of_check_count=day['date_of_check_count']
+        )
+        for day in daily_stats
+    ]
+
+
+@data_warehouse_router.get("/departments", response_model=List[str])
+@inject
+async def get_all_departments(
+    data_warehouse_service: DataWarehouseService = Depends(
+        Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+) -> List[str]:
+    departments = await data_warehouse_service.get_all_departments()
+
+    return [department['department_name'] for department in departments]

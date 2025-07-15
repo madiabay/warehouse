@@ -1,6 +1,7 @@
 import pandas as pd
 from abc import ABC, abstractmethod
 from datetime import date
+from typing import Optional, List, Dict, Any
 
 
 class ClickHouseRepositoryInterface(ABC):
@@ -19,5 +20,29 @@ class ClickHouseRepositoryInterface(ABC):
         pass
 
     @abstractmethod
-    async def get_prommed_exam_statistics(self, date_from: date, date_to: date):
+    async def get_all_departments(self) -> List[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    async def get_general_statistics(self, date_from: date, date_to: date) -> Dict[str, Any]:
+        pass
+
+    @abstractmethod
+    async def get_top_rejected_employees(self, date_from: date, date_to: date, department_name: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    async def get_list_rejected_employees(self, date_from: date, date_to: date, department_name: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    async def get_rejection_reasons_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> Dict[str, Any]:
+        pass
+
+    @abstractmethod
+    async def get_department_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    async def get_daily_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
         pass

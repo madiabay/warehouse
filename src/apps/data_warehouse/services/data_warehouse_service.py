@@ -1,5 +1,6 @@
 from datetime import date
 from fastapi import UploadFile
+from typing import Optional, List, Dict, Any
 from src.apps.data_warehouse.interfaces.repository_interfaces import (
     ClickHouseRepositoryInterface,
 )
@@ -21,7 +22,7 @@ class DataWarehouseService:
         self,
         file: UploadFile,
         batch_size: int = 1000,
-    ):
+    ) -> str:
         try:
             df = await self._excel_service.parse_excel_file(file=file)
             
@@ -45,5 +46,45 @@ class DataWarehouseService:
                 detail=error_msg
             )
     
-    async def get_prommed_exam_statistics(self, date_from: date, date_to: date):
-        return await self._clickhouse_repository.get_prommed_exam_statistics(date_from=date_from, date_to=date_to)
+    async def get_all_departments(self) -> List[Dict[str, Any]]:
+        return await self._clickhouse_repository.get_all_departments()
+    
+    async def get_general_statistics(self, date_from: date, date_to: date) -> Dict[str, Any]:
+        return await self._clickhouse_repository.get_general_statistics(date_from=date_from, date_to=date_to)
+    
+    async def get_top_rejected_employees(self, date_from: date, date_to: date, department_name: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
+        return await self._clickhouse_repository.get_top_rejected_employees(
+            date_from=date_from, 
+            date_to=date_to,
+            department_name=department_name,
+            limit=limit
+        )
+        
+    async def get_list_rejected_employees(self, date_from: date, date_to: date, department_name: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
+        return await self._clickhouse_repository.get_list_rejected_employees(
+            date_from=date_from, 
+            date_to=date_to,
+            department_name=department_name,
+            limit=limit
+        )
+    
+    async def get_rejection_reasons_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> Dict[str, Any]:
+        return await self._clickhouse_repository.get_rejection_reasons_statistics(
+            date_from=date_from, 
+            date_to=date_to,
+            department_name=department_name
+        )
+    
+    async def get_department_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
+        return await self._clickhouse_repository.get_department_rejections_statistics(
+            date_from=date_from, 
+            date_to=date_to,
+            department_name=department_name
+        )
+    
+    async def get_daily_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
+        return await self._clickhouse_repository.get_daily_rejections_statistics(
+            date_from=date_from, 
+            date_to=date_to,
+            department_name=department_name
+        )
