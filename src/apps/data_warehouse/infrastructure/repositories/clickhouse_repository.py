@@ -26,6 +26,27 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         self._client = clickhouse_client
         self._logger = logger
 
+    def _build_filters(
+            self, 
+            date_from: date, 
+            date_to: date, 
+            department_name: Optional[str] = None, 
+            limit: Optional[int] = None
+        ) -> tuple[str, Dict[str, Any]]:
+        
+        params = {
+            'check_status': ExamStatus.FAILED.value,
+            'date_from': date_from,
+            'date_to': date_to,
+        }
+        
+        if limit is not None:
+            params['limit'] = limit
+            
+        if department_name:
+            return "AND department_name = %(department_name)s", {**params, 'department_name': department_name}
+        return "", params
+
     async def insert_dataframes(
         self,
         data: pd.DataFrame,
@@ -142,17 +163,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             }
 
     async def get_top_rejected_employees(self, date_from: date, date_to: date, department_name: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
-        department_condition = ""
-        query_params = {
-            'check_status': ExamStatus.FAILED.value,
-            'date_from': date_from, 
-            'date_to': date_to,
-            'limit': limit
-        }
-        
-        if department_name:
-            department_condition = "AND department_name = %(department_name)s"
-            query_params['department_name'] = department_name
+        department_condition, query_params = self._build_filters(date_from, date_to, department_name, limit)
 
         query = f"""
             SELECT 
@@ -182,17 +193,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             return []
     
     async def get_list_rejected_employees(self, date_from: date, date_to: date, department_name: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
-        department_condition = ""
-        query_params = {
-            'check_status': ExamStatus.FAILED.value,
-            'date_from': date_from, 
-            'date_to': date_to,
-            'limit': limit
-        }
-        
-        if department_name:
-            department_condition = "AND department_name = %(department_name)s"
-            query_params['department_name'] = department_name
+        department_condition, query_params = self._build_filters(date_from, date_to, department_name, limit)
 
         query = f"""
             SELECT
@@ -224,16 +225,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             return []
     
     async def get_rejection_reasons_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> Dict[str, Any]:
-        department_condition = ""
-        query_params = {
-            'check_status': ExamStatus.FAILED.value,
-            'date_from': date_from, 
-            'date_to': date_to
-        }
-        
-        if department_name:
-            department_condition = "AND department_name = %(department_name)s"
-            query_params['department_name'] = department_name
+        department_condition, query_params = self._build_filters(date_from, date_to, department_name)
 
         query = f"""
             SELECT 
@@ -284,16 +276,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             }
     
     async def get_department_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
-        department_condition = ""
-        query_params = {
-            'check_status': ExamStatus.FAILED.value,
-            'date_from': date_from, 
-            'date_to': date_to
-        }
-        
-        if department_name:
-            department_condition = "AND department_name = %(department_name)s"
-            query_params['department_name'] = department_name
+        department_condition, query_params = self._build_filters(date_from, date_to, department_name)
 
         query = f"""
             SELECT
@@ -326,16 +309,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             return []
     
     async def get_daily_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
-        department_condition = ""
-        query_params = {
-            'check_status': ExamStatus.FAILED.value,
-            'date_from': date_from, 
-            'date_to': date_to
-        }
-        
-        if department_name:
-            department_condition = "AND department_name = %(department_name)s"
-            query_params['department_name'] = department_name
+        department_condition, query_params = self._build_filters(date_from, date_to, department_name)
 
         query = f"""
             SELECT
