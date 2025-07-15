@@ -15,3 +15,7 @@ data:
   DEBUG: "0"
   APP_HOST: 0.0.0.0
   APP_PORT: "8004"
+  AUTH_SERVICE_BASE_URL: "https://api.dzhandosoft.kz/auth-service-orkendeu-project/api/v1"
+  TIMEOUT: "5"
+  MAX_KEEPALIVE_CONNECTIONS: "10"
+  MAX_CONNECTIONS: "100"
