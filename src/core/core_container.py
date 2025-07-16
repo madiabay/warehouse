@@ -9,7 +9,7 @@ from src.core.settings import project_settings
 
 from src.core.resources.fastapi_resource import FastAPIResource
 from src.core.resources.uvicorn_resource import uvicorn_server_resource
-from src.core.resources.clickhouse_resourse import clickhouse_client_resource
+from src.core.resources.clickhouse_resourse import clickhouse_client_factory
 from src.apps.data_warehouse.container import DataWarehouseContainer
 
 class CoreContainer(containers.DeclarativeContainer):
@@ -54,8 +54,8 @@ class CoreContainer(containers.DeclarativeContainer):
     )
 
     # ClickHouse client
-    clickhouse_client: providers.Resource[Client] = providers.Resource(
-        clickhouse_client_resource,
+    clickhouse_client: providers.Factory[Client] = providers.Factory(
+        clickhouse_client_factory,
         host=project_settings.clickhouse.CLICKHOUSE_HOST,
         port=project_settings.clickhouse.CLICKHOUSE_PORT,
         database=project_settings.clickhouse.CLICKHOUSE_DATABASE,

@@ -23,7 +23,7 @@ class DataWarehouseContainer(containers.DeclarativeContainer):
     clickhouse_client = providers.Dependency(instance_of=Client)
 
     # Repositories
-    clickhouse_repository = providers.Singleton(
+    clickhouse_repository = providers.Factory(
         ClickHouseRepositoryImpl,
         clickhouse_client=clickhouse_client,
         logger=logger,

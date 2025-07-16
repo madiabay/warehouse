@@ -1,13 +1,11 @@
-import asyncio
 import clickhouse_connect
 from clickhouse_connect.driver import Client
-from typing import AsyncIterator
 
 from src.core.logger import LoggerService
 from src.core.settings import project_settings
 
 
-async def _create_tables(client: Client, logger: LoggerService) -> None:
+def _create_tables(client: Client, logger: LoggerService) -> None:
     tables = [
         {
             "name": "prommed",
@@ -42,18 +40,14 @@ async def _create_tables(client: Client, logger: LoggerService) -> None:
 
     for table in tables:
         try:
-            await asyncio.get_running_loop().run_in_executor(
-                None,
-                client.command,
-                table["query"]
-            )
+            client.command(table["query"])
             logger.info(f"Table '{table['name']}' has been created or already exists")
         except Exception as e:
             logger.error(f"Error creating table '{table['name']}': {e}")
             raise
 
 
-async def clickhouse_client_resource(
+def clickhouse_client_factory(
     host: str,
     port: int,
     database: str,
@@ -64,7 +58,7 @@ async def clickhouse_client_resource(
     compress: bool = True,
     connect_timeout: int = 10,
     send_receive_timeout: int = 300,
-) -> AsyncIterator[Client]:
+) -> Client:
     
     client = None
     try:
@@ -81,23 +75,16 @@ async def clickhouse_client_resource(
         )
         
         # Check connection
-        try:
-            result = client.query("SELECT 1")
-            logger.info(f"ClickHouse client connected successfully. Result: {result.result_rows}")
-            await _create_tables(client, logger)
-        except Exception as e:
-            logger.error(f"ClickHouse initialization error: {e}")
-            raise
+        result = client.query("SELECT 1")
+        logger.info(f"ClickHouse client connected successfully. Result: {result.result_rows}")
         
-        yield client
+        # Create tables if they don't exist
+        _create_tables(client, logger)
+        
+        return client
         
     except Exception as e:
-        logger.error(f"Error creating ClickHouse client: {e}")
-        raise
-    finally:
+        logger.error(f"ClickHouse connection or initialization error: {e}")
         if client:
-            try:
-                client.close()
-                logger.info("ClickHouse client closed")
-            except Exception as e:
-                logger.error(f"Error closing ClickHouse client: {e}")
+            client.close()
+        raise
