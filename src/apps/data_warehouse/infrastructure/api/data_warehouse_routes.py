@@ -14,6 +14,8 @@ from src.apps.data_warehouse.infrastructure.api.schemas.responses.prommed_respon
     DepartmentRejectionStatisticsSchema,
     DailyRejectionStatisticsSchema,
 )
+from src.shared.dependencies.check_user_permissions import check_user_permissions
+from src.shared.dependencies.resources_map import AvailableResourcesEnum, AvailableScopesEnum
 
 data_warehouse_router = APIRouter()
 
@@ -24,6 +26,19 @@ async def parse_excel_file(
     file: UploadFile = File(..., description="Excel file for parsing"),
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+    _: None = Depends(
+        check_user_permissions(
+            resources=[
+                {
+                    "resource_name": AvailableResourcesEnum.DIAGRAMS,
+                    "scopes": [AvailableScopesEnum.CREATE],
+                },
+                {
+                    "resource_name": AvailableResourcesEnum.ANALYTICS_MODULE,
+                }
+            ],
+        )
     ),
 ):
     # Check file type
@@ -52,6 +67,19 @@ async def get_general_statistics(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
+    _: None = Depends(
+        check_user_permissions(
+            resources=[
+                {
+                    "resource_name": AvailableResourcesEnum.DIAGRAMS,
+                    "scopes": [AvailableScopesEnum.READ],
+                },
+                {
+                    "resource_name": AvailableResourcesEnum.ANALYTICS_MODULE,
+                }
+            ],
+        )
+    ),
 ) -> HealthExamStatisticsItemSchema:
     general_statistics = await data_warehouse_service.get_general_statistics(
         date_from=date_from,
@@ -79,6 +107,19 @@ async def get_top_rejected_employees(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
+    _: None = Depends(
+        check_user_permissions(
+            resources=[
+                {
+                    "resource_name": AvailableResourcesEnum.DIAGRAMS,
+                    "scopes": [AvailableScopesEnum.READ],
+                },
+                {
+                    "resource_name": AvailableResourcesEnum.ANALYTICS_MODULE,
+                }
+            ],
+        )
+    ),
 ) -> List[TopRejectedEmployeeSchema]:
     top_rejected_employees = await data_warehouse_service.get_top_rejected_employees(
         date_from=date_from,
@@ -105,6 +146,19 @@ async def get_list_rejected_employees(
     limit: int = Query(10, description="Limit for results (default 10)"),
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+    _: None = Depends(
+        check_user_permissions(
+            resources=[
+                {
+                    "resource_name": AvailableResourcesEnum.DIAGRAMS,
+                    "scopes": [AvailableScopesEnum.READ],
+                },
+                {
+                    "resource_name": AvailableResourcesEnum.ANALYTICS_MODULE,
+                }
+            ],
+        )
     ),
 ) -> List[RejectedEmployeeSchema]:
     rejected_employees = await data_warehouse_service.get_list_rejected_employees(
@@ -135,6 +189,19 @@ async def get_rejection_reasons_statistics(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
+    _: None = Depends(
+        check_user_permissions(
+            resources=[
+                {
+                    "resource_name": AvailableResourcesEnum.DIAGRAMS,
+                    "scopes": [AvailableScopesEnum.READ],
+                },
+                {
+                    "resource_name": AvailableResourcesEnum.ANALYTICS_MODULE,
+                }
+            ],
+        )
+    ),
 ) -> RejectionStatisticsResponseSchema:
     rejection_stats = await data_warehouse_service.get_rejection_reasons_statistics(
         date_from=date_from,
@@ -156,6 +223,19 @@ async def get_department_rejections_statistics(
     department_name: Optional[str] = Query(None, description="Department name (optional)"),
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+    _: None = Depends(
+        check_user_permissions(
+            resources=[
+                {
+                    "resource_name": AvailableResourcesEnum.DIAGRAMS,
+                    "scopes": [AvailableScopesEnum.READ],
+                },
+                {
+                    "resource_name": AvailableResourcesEnum.ANALYTICS_MODULE,
+                }
+            ],
+        )
     ),
 ) -> List[DepartmentRejectionStatisticsSchema]:
     department_stats = await data_warehouse_service.get_department_rejections_statistics(
@@ -183,6 +263,19 @@ async def get_daily_rejections_statistics(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
+    _: None = Depends(
+        check_user_permissions(
+            resources=[
+                {
+                    "resource_name": AvailableResourcesEnum.DIAGRAMS,
+                    "scopes": [AvailableScopesEnum.READ],
+                },
+                {
+                    "resource_name": AvailableResourcesEnum.ANALYTICS_MODULE,
+                }
+            ],
+        )
+    ),
 ) -> List[DailyRejectionStatisticsSchema]:
     daily_stats = await data_warehouse_service.get_daily_rejections_statistics(
         date_from=date_from,
@@ -204,6 +297,19 @@ async def get_daily_rejections_statistics(
 async def get_all_departments(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+    _: None = Depends(
+        check_user_permissions(
+            resources=[
+                {
+                    "resource_name": AvailableResourcesEnum.DIAGRAMS,
+                    "scopes": [AvailableScopesEnum.READ],
+                },
+                {
+                    "resource_name": AvailableResourcesEnum.ANALYTICS_MODULE,
+                }
+            ],
+        )
     ),
 ) -> List[str]:
     departments = await data_warehouse_service.get_all_departments()

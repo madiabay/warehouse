@@ -1,17 +1,17 @@
-from src.shared.exceptions import BaseAppException
+from src.shared.exceptions import ApplicationError
 
 
-class ExcelFileParsingError(BaseAppException):
+class ExcelFileParsingError(ApplicationError):
     pass
 
 
-class InvalidExcelFormatError(BaseAppException):
+class InvalidExcelFormatError(ApplicationError):
     pass
 
 
-class DataValidationError(BaseAppException):
+class DataValidationError(ApplicationError):
     pass
 
 
-class ClickHouseInsertError(BaseAppException):
+class ClickHouseInsertError(ApplicationError):
     pass

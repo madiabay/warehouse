@@ -12,6 +12,7 @@ def FastAPIResource(
     debug: bool,
     enable_docs: bool,
     backend_cors_origins: List[str],
+    exception_handlers: List[Dict[str, Any]],
 ) -> FastAPI:
     app = FastAPI(
         title=project_name,
@@ -31,6 +32,12 @@ def FastAPIResource(
             allow_methods=["*"],
             allow_headers=["*"],
         )
+    
+    # Exception handlers
+    for handler_dict in exception_handlers:
+        handler = handler_dict["handler"]
+        error_it_handles = handler_dict["error"]
+        app.add_exception_handler(error_it_handles, handler)
 
     # Routers
     for router_dict in routers:

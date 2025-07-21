@@ -3,6 +3,8 @@ from typing import Any, Awaitable, Dict, List, TypeVar
 
 from dependency_injector import containers, providers
 from src.apps.data_warehouse.infrastructure.api.data_warehouse_routes import data_warehouse_router
+from src.shared.exception_handlers import application_error_handler, auth_service_error_handler, dependencies_error_handler
+from src.shared.exceptions import ApplicationError, AuthServiceError, DependencyError
 
 T = TypeVar("T")
 
@@ -23,6 +25,16 @@ def get_routers() -> List[Dict[str, Any]]:
     ]
 
     return routers
+
+
+def get_exception_handlers() -> List[Dict[str, Any]]:
+    exception_handlers = [
+        {"handler": application_error_handler, "error": ApplicationError},
+        {"handler": auth_service_error_handler, "error": AuthServiceError},
+        {"handler": dependencies_error_handler, "error": DependencyError},
+    ]
+
+    return exception_handlers
 
 
 def wire_subcontainers(container: containers.Container) -> None:

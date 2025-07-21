@@ -10,12 +10,16 @@ from src.core.settings import project_settings
 from src.core.resources.fastapi_resource import FastAPIResource
 from src.core.resources.uvicorn_resource import uvicorn_server_resource
 from src.core.resources.clickhouse_resourse import clickhouse_client_factory
+from src.core.resources.httpx_resource import HttpxClientResource
 from src.apps.data_warehouse.container import DataWarehouseContainer
+from src.shared.infrastructure.auth_service_adapter.container import AuthServiceContainer
+from src.core.utils import get_exception_handlers
 
 class CoreContainer(containers.DeclarativeContainer):
     wiring_config = containers.WiringConfiguration(
         packages=[
             "src.apps.data_warehouse",
+            "src.shared.dependencies",
         ]
     )
     
@@ -28,20 +32,20 @@ class CoreContainer(containers.DeclarativeContainer):
         name="Data Warehouse Service Logger",
     )
 
-    # Routers
     routers = providers.Callable(get_routers)
+    exception_handlers = providers.Callable(get_exception_handlers)
 
     # FastAPI app
     api_application: providers.Resource[FastAPI] = providers.Resource(
         FastAPIResource,
         routers=routers,
-        # exception_handlers=exception_handlers,
         project_name=config.PROJECT_NAME,
         project_version=config.PROJECT_VERSION,
         api_prefix=config.API_PREFIX,
         debug=config.API_ENABLE_DOCS,
         enable_docs=config.API_ENABLE_DOCS,
         backend_cors_origins=config.BACKEND_CORS_ORIGINS,
+        exception_handlers=exception_handlers,
     )
 
     # ASGI server
@@ -69,4 +73,20 @@ class CoreContainer(containers.DeclarativeContainer):
         DataWarehouseContainer,
         logger=logger,
         clickhouse_client=clickhouse_client,
+    )
+
+    # httpx client
+    httpx_client = providers.Resource(
+        HttpxClientResource,
+        timeout=config.TIMEOUT,
+        max_keepalive_connections=config.MAX_KEEPALIVE_CONNECTIONS,
+        max_connections=config.MAX_CONNECTIONS,
+    )
+
+    # Shared adapters containers
+    auth_container = providers.Container(
+        AuthServiceContainer,
+        httpx_client=httpx_client,
+        base_url=config.AUTH_SERVICE_BASE_URL,
+        logger=logger,
     )

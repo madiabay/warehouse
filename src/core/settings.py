@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     BACKEND_CORS_ORIGINS: List[str] = []
     DEBUG: bool = True
 
+    # Auth Service params
+    AUTH_SERVICE_BASE_URL: str = "https://auth-service-app-dev:8001/api/v1"
+
+    # HTTPX Client params
+    TIMEOUT: int = 5
+    MAX_KEEPALIVE_CONNECTIONS: int = 10
+    MAX_CONNECTIONS: int = 100
+
     clickhouse: ClickhouseSettings = ClickhouseSettings()
 
     model_config = SettingsConfigDict(
