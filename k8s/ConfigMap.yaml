@@ -11,7 +11,7 @@ data:
   PROJECT_VERSION: 1.0.0
   API_PREFIX: /api/v1
   API_ENABLE_DOCS: "true"
-  BACKEND_CORS_ORIGINS: '["http://localhost:3000","http://localhost:5173","http://localhost:8000","http://127.0.0.1:3000","http://127.0.0.1:5173","http://127.0.0.1:8000","https://orkendeu.dzhandosoft.kz","https://api.dzhandosoft.kz"]'
+  BACKEND_CORS_ORIGINS: '["http://localhost:3000","http://localhost:5173","http://localhost:5174","http://localhost:8000","http://127.0.0.1:3000","http://127.0.0.1:5173","http://127.0.0.1:8000","https://orkendeu.dzhandosoft.kz","https://api.dzhandosoft.kz"]'
   DEBUG: "0"
   APP_HOST: 0.0.0.0
   APP_PORT: "8004"
