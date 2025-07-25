@@ -1,4 +1,8 @@
 stages:
+  - commit
+  - linter
+  - security
+  - tests
   - build
   - deploy
 
@@ -12,10 +16,110 @@ variables:
   IMAGE: $CI_REGISTRY_IMAGE/$CI_COMMIT_REF_SLUG
   LATEST_IMAGE: $IMAGE:latest
   TAG: $CI_COMMIT_REF_SLUG-$CI_PIPELINE_ID-$CI_COMMIT_SHORT_SHA
+  # Common images
+  PYTHON_IMAGE: python:3.11.9-slim
+  DOCKER_IMAGE: docker:latest
+
+  # Common pip options
+  PIP_OPTIONS: --no-cache-dir --disable-pip-version-check
+
+.python_job: &python_job_template
+  image: $PYTHON_IMAGE
+  tags: [ docker ]
+  only: [ merge_requests ]
+
+# ---------- COMMIT VALIDATION ----------
+commit_validator:
+  <<: *python_job_template
+  stage: commit
+  script:
+    - |
+      echo "Validating commit message..."
+      echo "$CI_COMMIT_MESSAGE" | grep -P "^MISS-[0-9]+\s+[A-Za-z0-9]+" || {
+        echo "Error: Commit message must match pattern 'MISS-[0-9] Title'"
+        echo "Example: MISS-123 Add new feature"
+        exit 1
+      }
+
+# ---------- LINTING ----------
+flake8:
+  <<: *python_job_template
+  stage: linter
+  allow_failure: true
+  before_script:
+    - pip install $PIP_OPTIONS flake8
+  script:
+    - flake8 --config=ci_config/setup.cfg .
+
+mypy:
+  <<: *python_job_template
+  stage: linter
+  allow_failure: true
+  before_script:
+    - pip install $PIP_OPTIONS mypy types-requests
+  script:
+    - mypy --config-file=ci_config/setup.cfg .
+
+# ---------- SECURITY ----------
+bandit:
+  <<: *python_job_template
+  stage: security
+  allow_failure: true
+  before_script:
+    - pip install $PIP_OPTIONS bandit
+  script:
+    - bandit -r . -c ci_config/bandit.yaml
+
+owasp_dependency_check:
+  stage: security
+  tags: [ docker ]
+  only: [ merge_requests ]
+  allow_failure: true
+  image:
+    name: registry.gitlab.com/gitlab-ci-utils/docker-dependency-check:latest
+    entrypoint: [ "" ]
+  script:
+    - >
+      /usr/share/dependency-check/bin/dependency-check.sh 
+      --suppression ci_config/owasp_suppressions.xml 
+      --scan "./" 
+      --format ALL
+      --project "$CI_PROJECT_NAME" 
+      --failOnCVSS 0 
+      --enableExperimental 
+      --noupdate
+  artifacts:
+    when: always
+    reports:
+      junit: dependency-check-junit.xml
+    expose_as: "OWASP Dependency Check Report"
+    paths:
+      - "./dependency-check-report.html"
+      - "./dependency-check-report.json"
+
+# ---------- TESTING ----------
+tests_with_coverage:
+  stage: tests
+  image: $DOCKER_IMAGE
+  tags: [ docker ]
+  only: [ merge_requests ]
+  allow_failure: true
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY
+  script:
+    - docker build -t test_image -f docker/Dockerfile.test .
+    - docker rmi test_image
+  after_script:
+    - echo 'Tests completed'
+  coverage: '/TOTAL.+ ([0-9]{1,3})[%]/'
+
+
+# ---------- BUILD ----------
 
 build:
   stage: build
   image: docker:latest
+  only: [ "dev", "main" ]
   tags:
     - docker
   script:
