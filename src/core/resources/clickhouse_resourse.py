@@ -98,7 +98,8 @@ def _create_tables(client: Client, logger: LoggerService) -> None:
     for table in tables:
         try:
             client.command(table["query"])
-            logger.info(f"Table '{table['name']}' has been created or already exists")
+            logger.info(
+                f"Table '{table['name']}' has been created or already exists")
         except Exception as e:
             logger.error(f"Error creating table '{table['name']}': {e}")
             raise
@@ -116,7 +117,7 @@ def clickhouse_client_factory(
     connect_timeout: int = 10,
     send_receive_timeout: int = 300,
 ) -> Client:
-    
+
     client = None
     try:
         client = clickhouse_connect.get_client(
@@ -130,16 +131,17 @@ def clickhouse_client_factory(
             connect_timeout=connect_timeout,
             send_receive_timeout=send_receive_timeout,
         )
-        
+
         # Check connection
         result = client.query("SELECT 1")
-        logger.info(f"ClickHouse client connected successfully. Result: {result.result_rows}")
-        
+        logger.info(
+            f"ClickHouse client connected successfully. Result: {result.result_rows}")
+
         # Create tables if they don't exist
         _create_tables(client, logger)
-        
+
         return client
-        
+
     except Exception as e:
         logger.error(f"ClickHouse connection or initialization error: {e}")
         if client:

@@ -7,8 +7,7 @@ from fastapi.security import OAuth2PasswordBearer
 from src.shared.exceptions import AccessDeniedError
 
 from src.shared.infrastructure.auth_service_adapter.interfaces.auth_service_repository_interface import (
-    AuthServiceRepositoryInterface,
-)
+    AuthServiceRepositoryInterface, )
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
@@ -70,7 +69,8 @@ def check_user_permissions(
             granted_scopes = permitted_resources_as_dict.get(name)
             if granted_scopes is None:
                 return False
-            if required_scopes and not required_scopes.issubset(granted_scopes):
+            if required_scopes and not required_scopes.issubset(
+                    granted_scopes):
                 return False
             return True
 

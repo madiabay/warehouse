@@ -18,13 +18,13 @@ from src.apps.data_warehouse.infrastructure.api.schemas.requests.prommed_request
 
 class ExcelService:
     async def parse_excel_file(
-        self, 
+        self,
         file: UploadFile,
         sheet_name: int | str = 0
     ) -> pd.DataFrame:
         try:
             content = await file.read()
-            
+
             df = pd.read_excel(
                 io.BytesIO(content),
                 sheet_name=sheet_name,
@@ -43,7 +43,7 @@ class ExcelService:
                 )
 
             return df_clean
-        
+
         except Exception as e:
             raise ExcelFileParsingError(
                 status_code=400,
@@ -51,15 +51,21 @@ class ExcelService:
             )
 
     def validate_dataframe_rows(
-        self, 
+        self,
         df: pd.DataFrame,
     ):
         prommed_schema_aliases = CreatePrommedSchema.get_all_aliases()
         df_clean = df.where(pd.notnull(df), None)
-        column_mapping = {alias: field_name for field_name, alias in prommed_schema_aliases.items()}
+        column_mapping = {
+            alias: field_name for field_name,
+            alias in prommed_schema_aliases.items()}
         df_clean = df_clean.rename(columns=column_mapping)
 
-        fields_to_update = ['iin', 'birth_date', 'date_of_check', 'employee_number']
+        fields_to_update = [
+            'iin',
+            'birth_date',
+            'date_of_check',
+            'employee_number']
 
         for index, row_data in df_clean.iterrows():
             try:
@@ -83,14 +89,14 @@ class ExcelService:
                 )
 
                 for field in fields_to_update:
-                    df_clean.loc[index, field] = getattr(validated_schema, field)
+                    df_clean.loc[index, field] = getattr(
+                        validated_schema, field)
 
             except KeyError as e:
                 missing_column = e.args[0]
                 error_message = (
                     f"Required column is missing in the Excel file: {missing_column}. "
-                    f"Please ensure all required columns are present in the file."
-                )
+                    f"Please ensure all required columns are present in the file.")
                 raise DataValidationError(
                     status_code=400,
                     detail=error_message
@@ -98,8 +104,7 @@ class ExcelService:
             except ValidationError as e:
                 error_message = (
                     f"Validation failed. An error was found in row {index + 2}. "
-                    f"Error details: {e}"
-                )
+                    f"Error details: {e}")
                 raise DataValidationError(
                     status_code=400,
                     detail=error_message
@@ -110,16 +115,18 @@ class ExcelService:
                     status_code=400,
                     detail=error_message
                 )
-            
+
         return df_clean
 
     def validate_age_gender_distribution_rows(
-        self, 
+        self,
         df: pd.DataFrame,
     ):
         age_gender_schema_aliases = CreateAgeGenderDistributionSchema.get_all_aliases()
         df_clean = df.where(pd.notnull(df), None)
-        column_mapping = {alias: field_name for field_name, alias in age_gender_schema_aliases.items()}
+        column_mapping = {
+            alias: field_name for field_name,
+            alias in age_gender_schema_aliases.items()}
         df_clean = df_clean.rename(columns=column_mapping)
 
         for index, row_data in df_clean.iterrows():
@@ -138,14 +145,14 @@ class ExcelService:
                 )
 
                 for field_name in age_gender_schema_aliases.keys():
-                    df_clean.loc[index, field_name] = getattr(validated_schema, field_name)
+                    df_clean.loc[index, field_name] = getattr(
+                        validated_schema, field_name)
 
             except KeyError as e:
                 missing_column = e.args[0]
                 error_message = (
                     f"Required column is missing in the Excel file: {missing_column}. "
-                    f"Please ensure all required columns are present in the file."
-                )
+                    f"Please ensure all required columns are present in the file.")
                 raise DataValidationError(
                     status_code=400,
                     detail=error_message
@@ -153,8 +160,7 @@ class ExcelService:
             except ValidationError as e:
                 error_message = (
                     f"Validation failed. An error was found in row {index + 2}. "
-                    f"Error details: {e}"
-                )
+                    f"Error details: {e}")
                 raise DataValidationError(
                     status_code=400,
                     detail=error_message
@@ -165,16 +171,18 @@ class ExcelService:
                     status_code=400,
                     detail=error_message
                 )
-            
+
         return df_clean
 
     def validate_patient_attachment_changes_rows(
-        self, 
+        self,
         df: pd.DataFrame,
     ):
         patient_attachment_changes_schema_aliases = CreatePatientAttachmentsSchema.get_all_aliases()
         df_clean = df.where(pd.notnull(df), None)
-        column_mapping = {alias: field_name for field_name, alias in patient_attachment_changes_schema_aliases.items()}
+        column_mapping = {
+            alias: field_name for field_name,
+            alias in patient_attachment_changes_schema_aliases.items()}
         df_clean = df_clean.rename(columns=column_mapping)
 
         for index, row_data in df_clean.iterrows():
@@ -198,8 +206,7 @@ class ExcelService:
                 missing_column = e.args[0]
                 error_message = (
                     f"Required column is missing in the Excel file: {missing_column}. "
-                    f"Please ensure all required columns are present in the file."
-                )
+                    f"Please ensure all required columns are present in the file.")
                 raise DataValidationError(
                     status_code=400,
                     detail=error_message
@@ -207,8 +214,7 @@ class ExcelService:
             except ValidationError as e:
                 error_message = (
                     f"Validation failed. An error was found in row {index + 2}. "
-                    f"Error details: {e}"
-                )
+                    f"Error details: {e}")
                 raise DataValidationError(
                     status_code=400,
                     detail=error_message
@@ -219,16 +225,17 @@ class ExcelService:
                     status_code=400,
                     detail=error_message
                 )
-        
+
         return df_clean
 
     def validate_medical_area_stats_rows(
-        self, 
+        self,
         df: pd.DataFrame,
     ):
         medical_area_stats_schema_aliases = CreateMedicalAreaStatsSchema.get_all_aliases()
         df_clean = df.where(pd.notnull(df), None)
-        column_mapping = {alias: field_name for field_name, alias in medical_area_stats_schema_aliases.items()}
+        column_mapping = {alias: field_name for field_name,
+                          alias in medical_area_stats_schema_aliases.items()}
         df_clean = df_clean.rename(columns=column_mapping)
 
         for index, row_data in df_clean.iterrows():
@@ -252,14 +259,14 @@ class ExcelService:
                 )
 
                 for field_name in medical_area_stats_schema_aliases.keys():
-                    df_clean.loc[index, field_name] = getattr(validated_schema, field_name)
+                    df_clean.loc[index, field_name] = getattr(
+                        validated_schema, field_name)
 
             except KeyError as e:
                 missing_column = e.args[0]
                 error_message = (
                     f"Required column is missing in the Excel file: {missing_column}. "
-                    f"Please ensure all required columns are present in the file."
-                )
+                    f"Please ensure all required columns are present in the file.")
                 raise DataValidationError(
                     status_code=400,
                     detail=error_message
@@ -267,8 +274,7 @@ class ExcelService:
             except ValidationError as e:
                 error_message = (
                     f"Validation failed. An error was found in row {index + 2}. "
-                    f"Error details: {e}"
-                )
+                    f"Error details: {e}")
                 raise DataValidationError(
                     status_code=400,
                     detail=error_message
@@ -279,5 +285,5 @@ class ExcelService:
                     status_code=400,
                     detail=error_message
                 )
-            
+
         return df_clean

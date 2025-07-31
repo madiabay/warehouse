@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file="../../.envs/app/dev.env",
         env_file_encoding="utf-8",
-        validate_environment=True,
     )
+
 
 project_settings = Settings()

@@ -15,6 +15,7 @@ from src.apps.data_warehouse.container import DataWarehouseContainer
 from src.shared.infrastructure.auth_service_adapter.container import AuthServiceContainer
 from src.core.utils import get_exception_handlers
 
+
 class CoreContainer(containers.DeclarativeContainer):
     wiring_config = containers.WiringConfiguration(
         packages=[
@@ -22,7 +23,7 @@ class CoreContainer(containers.DeclarativeContainer):
             "src.shared.dependencies",
         ]
     )
-    
+
     # Configuration
     config = providers.Configuration()
 

@@ -3,8 +3,7 @@ from clickhouse_connect.driver import Client
 from src.core.logger import LoggerService
 
 from src.apps.data_warehouse.infrastructure.repositories.clickhouse_repository import (
-    ClickHouseRepositoryImpl,
-)
+    ClickHouseRepositoryImpl, )
 from src.apps.data_warehouse.services.excel_service import ExcelService
 from src.apps.data_warehouse.services.data_warehouse_service import DataWarehouseService
 

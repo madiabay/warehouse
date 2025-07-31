@@ -27,24 +27,25 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         self._logger = logger
 
     def _build_filters(
-            self, 
-            date_from: date, 
-            date_to: date, 
-            department_name: Optional[str] = None, 
-            limit: Optional[int] = None
-        ) -> tuple[str, Dict[str, Any]]:
-        
+        self,
+        date_from: date,
+        date_to: date,
+        department_name: Optional[str] = None,
+        limit: Optional[int] = None
+    ) -> tuple[str, Dict[str, Any]]:
+
         params = {
             'check_status': ExamStatus.FAILED.value,
             'date_from': date_from,
             'date_to': date_to,
         }
-        
+
         if limit is not None:
             params['limit'] = limit
-            
+
         if department_name:
-            return "AND department_name = %(department_name)s", {**params, 'department_name': department_name}
+            return "AND department_name = %(department_name)s", {
+                **params, 'department_name': department_name}
         return "", params
 
     async def insert_dataframes(
@@ -58,9 +59,9 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
 
         try:
             total_rows = len(data)
-            
+
             for start in range(0, total_rows, batch_size):
-                batch_df = data.iloc[start : start + batch_size]
+                batch_df = data.iloc[start: start + batch_size]
                 await asyncio.to_thread(
                     self._client.insert_df,
                     table_name,
@@ -89,7 +90,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         except Exception as e:
             self._logger.error(f"Error connecting to ClickHouse: {str(e)}")
             return False
-    
+
     async def get_all_departments(self) -> List[Dict[str, Any]]:
         query = f"""
             SELECT DISTINCT department_name
@@ -103,16 +104,17 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return [dict(zip(columns, row)) for row in rows]
         else:
             return []
-    
-    async def get_general_statistics(self, date_from: date, date_to: date) -> Dict[str, Any]:
+
+    async def get_general_statistics(
+            self, date_from: date, date_to: date) -> Dict[str, Any]:
         query = f"""
             WITH check_statistics AS (
-                SELECT 
+                SELECT
                     count(*) as total_checks,
                     countIf(check_status = %(status_failed)s) as total_rejections,
                     countIf(rejection_reason = %(rejection_blood_pressure)s AND check_status = %(status_failed)s) as blood_pressure_rejections,
@@ -122,7 +124,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
                 FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed
                 WHERE date_of_check BETWEEN %(date_from)s AND %(date_to)s
             )
-            SELECT 
+            SELECT
                 total_checks,
                 if(total_checks = 0, 0.0, round(total_rejections * 100.0 / total_checks, 2)) as rejection_percent,
                 if(total_checks = 0, 0.0, round((total_checks - total_rejections) * 100.0 / total_checks, 2)) as approval_percent,
@@ -142,13 +144,13 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
                 'rejection_temperature': RejectionReason.TEMPERATURE.value,
                 'rejection_alcohol': RejectionReason.ALCOHOL.value,
                 'rejection_spo2': RejectionReason.SPO2.value,
-                'date_from': date_from, 
+                'date_from': date_from,
                 'date_to': date_to
             }
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return dict(zip(columns, rows[0]))
         else:
@@ -162,14 +164,20 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
                 'spo2_rejection_percent': 0.0
             }
 
-    async def get_top_rejected_employees(self, date_from: date, date_to: date, department_name: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
-        department_condition, query_params = self._build_filters(date_from, date_to, department_name, limit)
+    async def get_top_rejected_employees(self,
+                                         date_from: date,
+                                         date_to: date,
+                                         department_name: Optional[str] = None,
+                                         limit: int = 10) -> List[Dict[str,
+                                                                       Any]]:
+        department_condition, query_params = self._build_filters(
+            date_from, date_to, department_name, limit)
 
         query = f"""
-            SELECT 
+            SELECT
                 MAX(full_name) as full_name,
                 COUNT(*) as total_rejections
-            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed 
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed
             WHERE
                 check_status = %(check_status)s AND
                 date_of_check BETWEEN %(date_from)s AND %(date_to)s
@@ -186,14 +194,20 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return [dict(zip(columns, row)) for row in rows]
         else:
             return []
-    
-    async def get_list_rejected_employees(self, date_from: date, date_to: date, department_name: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
-        department_condition, query_params = self._build_filters(date_from, date_to, department_name, limit)
+
+    async def get_list_rejected_employees(self,
+                                          date_from: date,
+                                          date_to: date,
+                                          department_name: Optional[str] = None,
+                                          limit: int = 10) -> List[Dict[str,
+                                                                        Any]]:
+        department_condition, query_params = self._build_filters(
+            date_from, date_to, department_name, limit)
 
         query = f"""
             SELECT
@@ -202,7 +216,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
                 department_name,
                 date_of_check,
                 rejection_reason
-            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed 
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed
             WHERE
                 check_status = %(check_status)s AND
                 date_of_check BETWEEN %(date_from)s AND %(date_to)s
@@ -218,21 +232,23 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return [dict(zip(columns, row)) for row in rows]
         else:
             return []
-    
-    async def get_rejection_reasons_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> Dict[str, Any]:
-        department_condition, query_params = self._build_filters(date_from, date_to, department_name)
+
+    async def get_rejection_reasons_statistics(
+            self, date_from: date, date_to: date, department_name: Optional[str] = None) -> Dict[str, Any]:
+        department_condition, query_params = self._build_filters(
+            date_from, date_to, department_name)
 
         query = f"""
-            SELECT 
+            SELECT
                 rejection_reason,
                 COUNT(*) as rejection_reason_count,
                 ROUND(
-                    (COUNT(*) * 100.0 / SUM(COUNT(*)) OVER()), 
+                    (COUNT(*) * 100.0 / SUM(COUNT(*)) OVER()),
                     1
                 ) as rejection_reason_percentage,
                 SUM(COUNT(*)) OVER() as total_rejections
@@ -252,10 +268,10 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             total_rejections = rows[0][columns.index('total_rejections')]
-            
+
             rejection_reasons = []
             for row in rows:
                 row_dict = dict(zip(columns, row))
@@ -264,7 +280,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
                     'rejection_reason_count': row_dict['rejection_reason_count'],
                     'rejection_reason_percentage': row_dict['rejection_reason_percentage']
                 })
-            
+
             return {
                 'total_rejections': total_rejections,
                 'rejection_reasons': rejection_reasons
@@ -274,16 +290,18 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
                 'total_rejections': 0,
                 'rejection_reasons': []
             }
-    
-    async def get_department_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
-        department_condition, query_params = self._build_filters(date_from, date_to, department_name)
+
+    async def get_department_rejections_statistics(
+            self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
+        department_condition, query_params = self._build_filters(
+            date_from, date_to, department_name)
 
         query = f"""
             SELECT
                 department_name,
                 COUNT(*) as department_rejection_count,
                 ROUND(
-                    (COUNT(*) * 100.0 / SUM(COUNT(*)) OVER()), 
+                    (COUNT(*) * 100.0 / SUM(COUNT(*)) OVER()),
                     1
                 ) as department_rejection_percentage
             FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.prommed
@@ -302,14 +320,16 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return [dict(zip(columns, row)) for row in rows]
         else:
             return []
-    
-    async def get_daily_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
-        department_condition, query_params = self._build_filters(date_from, date_to, department_name)
+
+    async def get_daily_rejections_statistics(
+            self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
+        department_condition, query_params = self._build_filters(
+            date_from, date_to, department_name)
 
         query = f"""
             SELECT
@@ -331,13 +351,14 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return [dict(zip(columns, row)) for row in rows]
         else:
             return []
 
-    async def get_medical_area_statistics(self, date_from: date, date_to: date) -> List[Dict[str, Any]]:
+    async def get_medical_area_statistics(
+            self, date_from: date, date_to: date) -> List[Dict[str, Any]]:
         query = f"""
             SELECT
                 medical_area_name,
@@ -359,13 +380,14 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return [dict(zip(columns, row)) for row in rows]
         else:
             return []
 
-    async def get_patient_attachment_changes_statistics(self, date_from: date, date_to: date) -> Dict[str, Any]:
+    async def get_patient_attachment_changes_statistics(
+            self, date_from: date, date_to: date) -> Dict[str, Any]:
         query = f"""
             SELECT
                 COUNT(*) as total_patient_attachment_changes
@@ -384,21 +406,22 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return dict(zip(columns, rows[0]))
         else:
             return {'total_patient_attachment_changes': 0}
 
-    async def get_patient_attachment_changes_list(self, date_from: date, date_to: date) -> List[Dict[str, Any]]:
+    async def get_patient_attachment_changes_list(
+            self, date_from: date, date_to: date) -> List[Dict[str, Any]]:
         query = f"""
-            SELECT 
-                iin, 
-                full_name, 
-                gender, 
-                detachment_date, 
+            SELECT
+                iin,
+                full_name,
+                gender,
+                detachment_date,
                 medical_organization_name as medical_organization
-            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.patient_attachment_changes 
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.patient_attachment_changes
             WHERE detachment_date BETWEEN %(date_from)s AND %(date_to)s
             ORDER BY detachment_date DESC, full_name ASC
         """
@@ -413,7 +436,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return [dict(zip(columns, row)) for row in rows]
         else:
@@ -436,7 +459,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows and rows[0][0] is not None:
             return dict(zip(columns, rows[0]))
         else:
@@ -509,7 +532,7 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
         )
         columns = result.column_names
         rows = result.result_rows
-        
+
         if rows:
             return [dict(zip(columns, row)) for row in rows]
         else:

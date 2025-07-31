@@ -5,8 +5,7 @@ from httpx import AsyncClient, ConnectError, HTTPStatusError
 from src.core.logger import LoggerService
 from src.shared.exceptions import AuthServiceConnectionError, AuthServiceError
 from src.shared.infrastructure.auth_service_adapter.interfaces.auth_service_repository_interface import (
-    AuthServiceRepositoryInterface,
-)
+    AuthServiceRepositoryInterface, )
 
 
 class AuthServiceRepositoryImpl(AuthServiceRepositoryInterface):
@@ -14,7 +13,11 @@ class AuthServiceRepositoryImpl(AuthServiceRepositoryInterface):
     Repository for communication with Auth Service (ecosystem's microservice).
     """
 
-    def __init__(self, http_client: AsyncClient, base_url: str, logger: LoggerService):
+    def __init__(
+            self,
+            http_client: AsyncClient,
+            base_url: str,
+            logger: LoggerService):
         self._http_client = http_client
         self._logger = logger
         self.base_url = base_url

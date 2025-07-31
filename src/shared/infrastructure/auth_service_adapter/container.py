@@ -3,8 +3,7 @@ from httpx import AsyncClient
 
 from src.core.logger import LoggerService
 from src.shared.infrastructure.auth_service_adapter.repositories.auth_service_repository import (
-    AuthServiceRepositoryImpl,
-)
+    AuthServiceRepositoryImpl, )
 
 
 class AuthServiceContainer(containers.DeclarativeContainer):

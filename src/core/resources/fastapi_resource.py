@@ -32,7 +32,7 @@ def FastAPIResource(
             allow_methods=["*"],
             allow_headers=["*"],
         )
-    
+
     # Exception handlers
     for handler_dict in exception_handlers:
         handler = handler_dict["handler"]

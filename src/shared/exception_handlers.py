@@ -11,7 +11,9 @@ from src.shared.exceptions import (
 
 
 async def application_error_handler(request: Request, exc: ApplicationError):
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+    return JSONResponse(
+        status_code=exc.status_code, content={
+            "detail": exc.detail})
 
 
 async def auth_service_error_handler(request: Request, exc: AuthServiceError):
@@ -31,4 +33,6 @@ async def auth_service_error_handler(request: Request, exc: AuthServiceError):
 
 
 async def dependencies_error_handler(request: Request, exc: DependencyError):
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+    return JSONResponse(
+        status_code=exc.status_code, content={
+            "detail": exc.detail})

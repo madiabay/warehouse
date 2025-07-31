@@ -40,7 +40,7 @@ async def handle_excel_import(
 ) -> JSONResponse:
     """Handle Excel file import with common error handling."""
     validate_excel_file(file)
-    
+
     try:
         message = await import_function(file)
         return JSONResponse(content={"message": message})
@@ -97,7 +97,8 @@ async def parse_excel_file(
     return await handle_excel_import(file, data_warehouse_service.import_excel_data)
 
 
-@data_warehouse_router.get("/general-statistics", response_model=HealthExamStatisticsItemSchema)
+@data_warehouse_router.get("/general-statistics",
+                           response_model=HealthExamStatisticsItemSchema)
 @inject
 async def get_general_statistics(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -119,11 +120,11 @@ async def get_general_statistics(
         arterial_pressure_rejection_percent=general_statistics['arterial_pressure_rejection_percent'],
         temperature_rejection_percent=general_statistics['temperature_rejection_percent'],
         alcohol_rejection_percent=general_statistics['alcohol_rejection_percent'],
-        spo2_rejection_percent=general_statistics['spo2_rejection_percent']
-    )
+        spo2_rejection_percent=general_statistics['spo2_rejection_percent'])
 
 
-@data_warehouse_router.get("/top-rejected-employees", response_model=List[TopRejectedEmployeeSchema])
+@data_warehouse_router.get("/top-rejected-employees",
+                           response_model=List[TopRejectedEmployeeSchema])
 @inject
 async def get_top_rejected_employees(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -151,7 +152,8 @@ async def get_top_rejected_employees(
     ]
 
 
-@data_warehouse_router.get("/list-rejected-employees", response_model=List[RejectedEmployeeSchema])
+@data_warehouse_router.get("/list-rejected-employees",
+                           response_model=List[RejectedEmployeeSchema])
 @inject
 async def get_list_rejected_employees(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -182,7 +184,8 @@ async def get_list_rejected_employees(
     ]
 
 
-@data_warehouse_router.get("/rejection-reasons-statistics", response_model=RejectionStatisticsResponseSchema)
+@data_warehouse_router.get("/rejection-reasons-statistics",
+                           response_model=RejectionStatisticsResponseSchema)
 @inject
 async def get_rejection_reasons_statistics(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -205,7 +208,8 @@ async def get_rejection_reasons_statistics(
     )
 
 
-@data_warehouse_router.get("/department-rejections-statistics", response_model=List[DepartmentRejectionStatisticsSchema])
+@data_warehouse_router.get("/department-rejections-statistics",
+                           response_model=List[DepartmentRejectionStatisticsSchema])
 @inject
 async def get_department_rejections_statistics(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -232,7 +236,8 @@ async def get_department_rejections_statistics(
     ]
 
 
-@data_warehouse_router.get("/daily-rejections-statistics", response_model=List[DailyRejectionStatisticsSchema])
+@data_warehouse_router.get("/daily-rejections-statistics",
+                           response_model=List[DailyRejectionStatisticsSchema])
 @inject
 async def get_daily_rejections_statistics(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -304,7 +309,8 @@ async def import_medical_area_stats_excel(
     return await handle_excel_import(file, data_warehouse_service.import_medical_area_stats_excel)
 
 
-@data_warehouse_router.get("/medical-area-statistics", response_model=List[MedicalAreaStatisticsSchema])
+@data_warehouse_router.get("/medical-area-statistics",
+                           response_model=List[MedicalAreaStatisticsSchema])
 @inject
 async def get_medical_area_statistics(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -328,7 +334,8 @@ async def get_medical_area_statistics(
     ]
 
 
-@data_warehouse_router.get("/patient-attachment-changes-statistics", response_model=PatientAttachmentChangesStatisticsSchema)
+@data_warehouse_router.get("/patient-attachment-changes-statistics",
+                           response_model=PatientAttachmentChangesStatisticsSchema)
 @inject
 async def get_patient_attachment_changes_statistics(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -344,11 +351,11 @@ async def get_patient_attachment_changes_statistics(
     )
 
     return PatientAttachmentChangesStatisticsSchema(
-        total_patient_attachment_changes=statistics['total_patient_attachment_changes']
-    )
+        total_patient_attachment_changes=statistics['total_patient_attachment_changes'])
 
 
-@data_warehouse_router.get("/patient-attachment-changes-list", response_model=List[PatientAttachmentChangeItemSchema])
+@data_warehouse_router.get("/patient-attachment-changes-list",
+                           response_model=List[PatientAttachmentChangeItemSchema])
 @inject
 async def get_patient_attachment_changes_list(
     date_from: date = Query(..., description="Date in format YYYY-MM-DD"),
@@ -375,7 +382,8 @@ async def get_patient_attachment_changes_list(
     ]
 
 
-@data_warehouse_router.get("/gender-distribution-statistics", response_model=GenderDistributionStatisticsSchema)
+@data_warehouse_router.get("/gender-distribution-statistics",
+                           response_model=GenderDistributionStatisticsSchema)
 @inject
 async def get_gender_distribution_statistics(
     data_warehouse_service: DataWarehouseService = Depends(
@@ -394,7 +402,8 @@ async def get_gender_distribution_statistics(
     )
 
 
-@data_warehouse_router.get("/age-group-gender-distribution", response_model=List[AgeGroupGenderDistributionSchema])
+@data_warehouse_router.get("/age-group-gender-distribution",
+                           response_model=List[AgeGroupGenderDistributionSchema])
 @inject
 async def get_age_group_gender_distribution(
     data_warehouse_service: DataWarehouseService = Depends(

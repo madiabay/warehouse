@@ -2,7 +2,11 @@ import uvicorn
 from fastapi import FastAPI
 
 
-async def uvicorn_server_resource(app: FastAPI, host: str, port: int, debug: bool):
+async def uvicorn_server_resource(
+        app: FastAPI,
+        host: str,
+        port: int,
+        debug: bool):
     config = uvicorn.Config(
         app=app,
         host=host,

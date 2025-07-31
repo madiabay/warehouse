@@ -61,8 +61,8 @@ class Entrypoint:
         # always use signal.signal, even if loop.add_signal_handler is available
         # this allows to restore previous signal handlers later on
         original_handlers = {
-            sig: signal.signal(sig, self.handle_exit) for sig in HANDLED_SIGNALS
-        }
+            sig: signal.signal(
+                sig, self.handle_exit) for sig in HANDLED_SIGNALS}
         try:
             yield
         finally:
