@@ -210,3 +210,6 @@ class DataWarehouseService:
 
     async def get_age_group_gender_distribution(self) -> List[Dict[str, Any]]:
         return await self._clickhouse_repository.get_age_group_gender_distribution()
+
+    async def get_country_distribution_statistics(self) -> Dict[str, Any]:
+        return await self._clickhouse_repository.get_country_distribution_statistics()

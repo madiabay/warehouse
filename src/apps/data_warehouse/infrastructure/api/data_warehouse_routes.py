@@ -18,6 +18,7 @@ from src.apps.data_warehouse.infrastructure.api.schemas.responses.prommed_respon
     PatientAttachmentChangeItemSchema,
     GenderDistributionStatisticsSchema,
     AgeGroupGenderDistributionSchema,
+    CountryDistributionStatisticsSchema,
 )
 from src.shared.dependencies.check_user_permissions import check_user_permissions
 from src.shared.dependencies.resources_map import AvailableResourcesEnum, AvailableScopesEnum
@@ -283,6 +284,7 @@ async def import_age_gender_distribution_excel(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
+    _: None = get_create_permissions_dependency(),
 ):
     return await handle_excel_import(file, data_warehouse_service.import_age_gender_distribution_excel)
 
@@ -294,6 +296,7 @@ async def import_patient_attachment_changes_excel(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
+    _: None = get_create_permissions_dependency(),
 ):
     return await handle_excel_import(file, data_warehouse_service.import_patient_attachment_changes_excel)
 
@@ -305,6 +308,7 @@ async def import_medical_area_stats_excel(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
+    _: None = get_create_permissions_dependency(),
 ):
     return await handle_excel_import(file, data_warehouse_service.import_medical_area_stats_excel)
 
@@ -389,7 +393,7 @@ async def get_gender_distribution_statistics(
     data_warehouse_service: DataWarehouseService = Depends(
         Provide[DataWarehouseContainer.data_warehouse_service]
     ),
-    # _: None = get_read_permissions_dependency(),
+    _: None = get_read_permissions_dependency(),
 ) -> GenderDistributionStatisticsSchema:
     statistics = await data_warehouse_service.get_gender_distribution_statistics()
 
@@ -397,6 +401,8 @@ async def get_gender_distribution_statistics(
         men_count=statistics['men_count'],
         women_count=statistics['women_count'],
         total_count=statistics['total_count'],
+        city_total=statistics['city_total'],
+        village_total=statistics['village_total'],
         women_percent=statistics['women_percent'],
         men_percent=statistics['men_percent']
     )
@@ -421,3 +427,24 @@ async def get_age_group_gender_distribution(
         )
         for item in age_group_distribution
     ]
+
+
+@data_warehouse_router.get("/country-distribution-statistics",
+                           response_model=CountryDistributionStatisticsSchema)
+@inject
+async def get_country_distribution_statistics(
+    data_warehouse_service: DataWarehouseService = Depends(
+        Provide[DataWarehouseContainer.data_warehouse_service]
+    ),
+    _: None = get_read_permissions_dependency(),
+) -> CountryDistributionStatisticsSchema:
+    statistics = await data_warehouse_service.get_country_distribution_statistics()
+
+    return CountryDistributionStatisticsSchema(
+        kazakhstan_percent=statistics['kazakhstan_percent'],
+        russia_percent=statistics['russia_percent'],
+        belarus_percent=statistics['belarus_percent'],
+        kyrgyzstan_percent=statistics['kyrgyzstan_percent'],
+        armenia_percent=statistics['armenia_percent'],
+        other_countries_percent=statistics['other_countries_percent']
+    )

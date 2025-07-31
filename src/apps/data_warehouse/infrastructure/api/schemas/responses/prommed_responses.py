@@ -69,6 +69,8 @@ class GenderDistributionStatisticsSchema(BaseModel):
     men_count: int
     women_count: int
     total_count: int
+    city_total: int
+    village_total: int
     women_percent: float
     men_percent: float
 
@@ -77,3 +79,12 @@ class AgeGroupGenderDistributionSchema(BaseModel):
     age_group: str
     men: int
     women: int
+
+
+class CountryDistributionStatisticsSchema(BaseModel):
+    kazakhstan_percent: float
+    russia_percent: float
+    belarus_percent: float
+    kyrgyzstan_percent: float
+    armenia_percent: float
+    other_countries_percent: float

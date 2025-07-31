@@ -447,9 +447,11 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             SELECT
                 SUM(total_men) AS men_count,
                 SUM(total_women) AS women_count,
-                SUM(total_men + total_women) AS total_count,
-                round(SUM(total_women) / SUM(total_men + total_women) * 100, 2) AS women_percent,
-                round(SUM(total_men) / SUM(total_men + total_women) * 100, 2) AS men_percent
+                SUM(total_all) AS total_count,
+                SUM(city_total) AS city_total,
+                SUM(village_total) AS village_total,
+                round(SUM(total_women) / total_count * 100, 2) AS women_percent,
+                round(SUM(total_men) / total_count * 100, 2) AS men_percent
             FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.age_gender_distribution
         """
 
@@ -537,3 +539,45 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             return [dict(zip(columns, row)) for row in rows]
         else:
             return []
+
+    async def get_country_distribution_statistics(self) -> Dict[str, Any]:
+        query = f"""
+            SELECT
+                round(total_kaz / grand_total * 100, 2) AS kazakhstan_percent,
+                round(total_rus / grand_total * 100, 2) AS russia_percent,
+                round(total_bel / grand_total * 100, 2) AS belarus_percent,
+                round(total_kyr / grand_total * 100, 2) AS kyrgyzstan_percent,
+                round(total_arm / grand_total * 100, 2) AS armenia_percent,
+                round(total_oth / grand_total * 100, 2) AS other_countries_percent
+            FROM (
+                SELECT
+                    sum(kazakhstan_count) AS total_kaz,
+                    sum(russia_count) AS total_rus,
+                    sum(belarus_count) AS total_bel,
+                    sum(kyrgyzstan_count) AS total_kyr,
+                    sum(armenia_count) AS total_arm,
+                    sum(other_countries_count) AS total_oth,
+                    sum(kazakhstan_count) + sum(russia_count) + sum(belarus_count)
+                    + sum(kyrgyzstan_count) + sum(armenia_count) + sum(other_countries_count) AS grand_total
+                FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.medical_area_stats
+            ) AS t
+        """
+
+        result = await asyncio.to_thread(
+            self._client.query,
+            query
+        )
+        columns = result.column_names
+        rows = result.result_rows
+
+        if rows and rows[0][0] is not None:
+            return dict(zip(columns, rows[0]))
+        else:
+            return {
+                'kazakhstan_percent': 0.0,
+                'russia_percent': 0.0,
+                'belarus_percent': 0.0,
+                'kyrgyzstan_percent': 0.0,
+                'armenia_percent': 0.0,
+                'other_countries_percent': 0.0
+            }
