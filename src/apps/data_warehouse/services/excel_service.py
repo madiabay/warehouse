@@ -10,6 +10,9 @@ from src.apps.data_warehouse.exceptions import (
 )
 from src.apps.data_warehouse.infrastructure.api.schemas.requests.prommed_requests import (
     CreatePrommedSchema,
+    CreateAgeGenderDistributionSchema,
+    CreatePatientAttachmentsSchema,
+    CreateMedicalAreaStatsSchema,
 )
 
 
@@ -81,6 +84,175 @@ class ExcelService:
 
                 for field in fields_to_update:
                     df_clean.loc[index, field] = getattr(validated_schema, field)
+
+            except KeyError as e:
+                missing_column = e.args[0]
+                error_message = (
+                    f"Required column is missing in the Excel file: {missing_column}. "
+                    f"Please ensure all required columns are present in the file."
+                )
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+            except ValidationError as e:
+                error_message = (
+                    f"Validation failed. An error was found in row {index + 2}. "
+                    f"Error details: {e}"
+                )
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+            except Exception as e:
+                error_message = f"Unexpected validation error: {str(e)}"
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+            
+        return df_clean
+
+    def validate_age_gender_distribution_rows(
+        self, 
+        df: pd.DataFrame,
+    ):
+        age_gender_schema_aliases = CreateAgeGenderDistributionSchema.get_all_aliases()
+        df_clean = df.where(pd.notnull(df), None)
+        column_mapping = {alias: field_name for field_name, alias in age_gender_schema_aliases.items()}
+        df_clean = df_clean.rename(columns=column_mapping)
+
+        for index, row_data in df_clean.iterrows():
+            try:
+                validated_schema = CreateAgeGenderDistributionSchema(
+                    age=row_data['age'],
+                    total_all=row_data['total_all'],
+                    total_men=row_data['total_men'],
+                    total_women=row_data['total_women'],
+                    city_total=row_data['city_total'],
+                    city_men=row_data['city_men'],
+                    city_women=row_data['city_women'],
+                    village_total=row_data['village_total'],
+                    village_men=row_data['village_men'],
+                    village_women=row_data['village_women'],
+                )
+
+                for field_name in age_gender_schema_aliases.keys():
+                    df_clean.loc[index, field_name] = getattr(validated_schema, field_name)
+
+            except KeyError as e:
+                missing_column = e.args[0]
+                error_message = (
+                    f"Required column is missing in the Excel file: {missing_column}. "
+                    f"Please ensure all required columns are present in the file."
+                )
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+            except ValidationError as e:
+                error_message = (
+                    f"Validation failed. An error was found in row {index + 2}. "
+                    f"Error details: {e}"
+                )
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+            except Exception as e:
+                error_message = f"Unexpected validation error: {str(e)}"
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+            
+        return df_clean
+
+    def validate_patient_attachment_changes_rows(
+        self, 
+        df: pd.DataFrame,
+    ):
+        patient_attachment_changes_schema_aliases = CreatePatientAttachmentsSchema.get_all_aliases()
+        df_clean = df.where(pd.notnull(df), None)
+        column_mapping = {alias: field_name for field_name, alias in patient_attachment_changes_schema_aliases.items()}
+        df_clean = df_clean.rename(columns=column_mapping)
+
+        for index, row_data in df_clean.iterrows():
+            try:
+                validated_schema = CreatePatientAttachmentsSchema(
+                    medical_area_name=row_data['medical_area_name'],
+                    full_name=row_data['full_name'],
+                    iin=row_data['iin'],
+                    date_of_birth=row_data['date_of_birth'],
+                    gender=row_data['gender'],
+                    detachment_date=row_data['detachment_date'],
+                    address=row_data['address'],
+                    medical_organization_name=row_data.get('medical_organization_name'),
+                )
+
+                for field_name in patient_attachment_changes_schema_aliases.keys():
+                    validated_value = getattr(validated_schema, field_name)
+                    df_clean.loc[index, field_name] = validated_value
+
+            except KeyError as e:
+                missing_column = e.args[0]
+                error_message = (
+                    f"Required column is missing in the Excel file: {missing_column}. "
+                    f"Please ensure all required columns are present in the file."
+                )
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+            except ValidationError as e:
+                error_message = (
+                    f"Validation failed. An error was found in row {index + 2}. "
+                    f"Error details: {e}"
+                )
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+            except Exception as e:
+                error_message = f"Unexpected validation error: {str(e)}"
+                raise DataValidationError(
+                    status_code=400,
+                    detail=error_message
+                )
+        
+        return df_clean
+
+    def validate_medical_area_stats_rows(
+        self, 
+        df: pd.DataFrame,
+    ):
+        medical_area_stats_schema_aliases = CreateMedicalAreaStatsSchema.get_all_aliases()
+        df_clean = df.where(pd.notnull(df), None)
+        column_mapping = {alias: field_name for field_name, alias in medical_area_stats_schema_aliases.items()}
+        df_clean = df_clean.rename(columns=column_mapping)
+
+        for index, row_data in df_clean.iterrows():
+            try:
+                validated_schema = CreateMedicalAreaStatsSchema(
+                    medical_area_name=row_data['medical_area_name'],
+                    age=row_data['age'],
+                    total=row_data['total'],
+                    rural_population_total=row_data['rural_population_total'],
+                    men_total=row_data['men_total'],
+                    rural_population_men=row_data['rural_population_men'],
+                    women_total=row_data['women_total'],
+                    rural_population_women=row_data['rural_population_women'],
+                    other_unknown=row_data['other_unknown'],
+                    kazakhstan_count=row_data['kazakhstan_count'],
+                    russia_count=row_data['russia_count'],
+                    belarus_count=row_data['belarus_count'],
+                    kyrgyzstan_count=row_data['kyrgyzstan_count'],
+                    armenia_count=row_data['armenia_count'],
+                    other_countries_count=row_data['other_countries_count'],
+                )
+
+                for field_name in medical_area_stats_schema_aliases.keys():
+                    df_clean.loc[index, field_name] = getattr(validated_schema, field_name)
 
             except KeyError as e:
                 missing_column = e.args[0]

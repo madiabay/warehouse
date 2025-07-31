@@ -46,3 +46,23 @@ class ClickHouseRepositoryInterface(ABC):
     @abstractmethod
     async def get_daily_rejections_statistics(self, date_from: date, date_to: date, department_name: Optional[str] = None) -> List[Dict[str, Any]]:
         pass
+
+    @abstractmethod
+    async def get_medical_area_statistics(self, date_from: date, date_to: date) -> List[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    async def get_patient_attachment_changes_statistics(self, date_from: date, date_to: date) -> Dict[str, Any]:
+        pass
+
+    @abstractmethod
+    async def get_patient_attachment_changes_list(self, date_from: date, date_to: date) -> List[Dict[str, Any]]:
+        pass
+
+    @abstractmethod
+    async def get_gender_distribution_statistics(self) -> Dict[str, Any]:
+        pass
+
+    @abstractmethod
+    async def get_age_group_gender_distribution(self) -> List[Dict[str, Any]]:
+        pass

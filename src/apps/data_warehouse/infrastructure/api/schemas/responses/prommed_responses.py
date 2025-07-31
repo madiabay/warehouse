@@ -46,3 +46,34 @@ class DepartmentRejectionStatisticsSchema(BaseModel):
 class DailyRejectionStatisticsSchema(BaseModel):
     date_of_check: date
     date_of_check_count: int
+
+
+class MedicalAreaStatisticsSchema(BaseModel):
+    medical_area_name: str
+    count_by_medical_area: int
+
+
+class PatientAttachmentChangesStatisticsSchema(BaseModel):
+    total_patient_attachment_changes: int
+
+
+class PatientAttachmentChangeItemSchema(BaseModel):
+    iin: str
+    full_name: str
+    gender: str
+    detachment_date: date
+    medical_organization: Optional[str] = None
+
+
+class GenderDistributionStatisticsSchema(BaseModel):
+    men_count: int
+    women_count: int
+    total_count: int
+    women_percent: float
+    men_percent: float
+
+
+class AgeGroupGenderDistributionSchema(BaseModel):
+    age_group: str
+    men: int
+    women: int

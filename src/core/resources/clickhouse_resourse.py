@@ -35,7 +35,64 @@ def _create_tables(client: Client, logger: LoggerService) -> None:
             ) ENGINE = MergeTree()
             ORDER BY (iin, date_of_check);
             """
-        }
+        },
+        {
+            "name": "age_gender_distribution",
+            "query": f"""
+            CREATE TABLE IF NOT EXISTS {project_settings.clickhouse.CLICKHOUSE_DATABASE}.age_gender_distribution (
+                age UInt8,
+                total_all UInt32,
+                total_men UInt32,
+                total_women UInt32,
+                city_total UInt32,
+                city_men UInt32,
+                city_women UInt32,
+                village_total UInt32,
+                village_men UInt32,
+                village_women UInt32
+            ) ENGINE = MergeTree()
+            ORDER BY (age);
+            """
+        },
+        {
+            "name": "patient_attachment_changes",
+            "query": f"""
+            CREATE TABLE IF NOT EXISTS {project_settings.clickhouse.CLICKHOUSE_DATABASE}.patient_attachment_changes (
+                medical_area_name String,
+                full_name String,
+                iin FixedString(12),
+                date_of_birth Date32,
+                gender Enum8('Мужской' = 1, 'Женский' = 2),
+                detachment_date Date,
+                address String,
+                medical_organization_name Nullable(String)
+            ) ENGINE = MergeTree()
+            ORDER BY (iin, detachment_date);
+            """
+        },
+        {
+            "name": "medical_area_stats",
+            "query": f"""
+            CREATE TABLE IF NOT EXISTS {project_settings.clickhouse.CLICKHOUSE_DATABASE}.medical_area_stats (
+                medical_area_name String,
+                age UInt8,
+                total UInt32,
+                rural_population_total UInt32,
+                men_total UInt32,
+                rural_population_men UInt32,
+                women_total UInt32,
+                rural_population_women UInt32,
+                other_unknown UInt32,
+                kazakhstan_count UInt32,
+                russia_count UInt32,
+                belarus_count UInt32,
+                kyrgyzstan_count UInt32,
+                armenia_count UInt32,
+                other_countries_count UInt32
+            ) ENGINE = MergeTree()
+            ORDER BY (medical_area_name, age);
+            """
+        },
     ]
 
     for table in tables:

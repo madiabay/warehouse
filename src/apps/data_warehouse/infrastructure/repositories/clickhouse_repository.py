@@ -336,3 +336,181 @@ class ClickHouseRepositoryImpl(ClickHouseRepositoryInterface):
             return [dict(zip(columns, row)) for row in rows]
         else:
             return []
+
+    async def get_medical_area_statistics(self, date_from: date, date_to: date) -> List[Dict[str, Any]]:
+        query = f"""
+            SELECT
+                medical_area_name,
+                COUNT(*) as count_by_medical_area
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.patient_attachment_changes
+            WHERE
+                detachment_date BETWEEN %(date_from)s AND %(date_to)s
+            GROUP BY medical_area_name
+            ORDER BY count_by_medical_area DESC
+        """
+
+        result = await asyncio.to_thread(
+            self._client.query,
+            query,
+            {
+                'date_from': date_from,
+                'date_to': date_to
+            }
+        )
+        columns = result.column_names
+        rows = result.result_rows
+        
+        if rows:
+            return [dict(zip(columns, row)) for row in rows]
+        else:
+            return []
+
+    async def get_patient_attachment_changes_statistics(self, date_from: date, date_to: date) -> Dict[str, Any]:
+        query = f"""
+            SELECT
+                COUNT(*) as total_patient_attachment_changes
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.patient_attachment_changes
+            WHERE
+                detachment_date BETWEEN %(date_from)s AND %(date_to)s
+        """
+
+        result = await asyncio.to_thread(
+            self._client.query,
+            query,
+            {
+                'date_from': date_from,
+                'date_to': date_to
+            }
+        )
+        columns = result.column_names
+        rows = result.result_rows
+        
+        if rows:
+            return dict(zip(columns, rows[0]))
+        else:
+            return {'total_patient_attachment_changes': 0}
+
+    async def get_patient_attachment_changes_list(self, date_from: date, date_to: date) -> List[Dict[str, Any]]:
+        query = f"""
+            SELECT 
+                iin, 
+                full_name, 
+                gender, 
+                detachment_date, 
+                medical_organization_name as medical_organization
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.patient_attachment_changes 
+            WHERE detachment_date BETWEEN %(date_from)s AND %(date_to)s
+            ORDER BY detachment_date DESC, full_name ASC
+        """
+
+        result = await asyncio.to_thread(
+            self._client.query,
+            query,
+            {
+                'date_from': date_from,
+                'date_to': date_to
+            }
+        )
+        columns = result.column_names
+        rows = result.result_rows
+        
+        if rows:
+            return [dict(zip(columns, row)) for row in rows]
+        else:
+            return []
+
+    async def get_gender_distribution_statistics(self) -> Dict[str, Any]:
+        query = f"""
+            SELECT
+                SUM(total_men) AS men_count,
+                SUM(total_women) AS women_count,
+                SUM(total_men + total_women) AS total_count,
+                round(SUM(total_women) / SUM(total_men + total_women) * 100, 2) AS women_percent,
+                round(SUM(total_men) / SUM(total_men + total_women) * 100, 2) AS men_percent
+            FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.age_gender_distribution
+        """
+
+        result = await asyncio.to_thread(
+            self._client.query,
+            query
+        )
+        columns = result.column_names
+        rows = result.result_rows
+        
+        if rows and rows[0][0] is not None:
+            return dict(zip(columns, rows[0]))
+        else:
+            return {
+                'men_count': 0,
+                'women_count': 0,
+                'total_count': 0,
+                'women_percent': 0.0,
+                'men_percent': 0.0
+            }
+
+    async def get_age_group_gender_distribution(self) -> List[Dict[str, Any]]:
+        query = f"""
+            SELECT
+                age_group,
+                SUM(total_men) AS men,
+                SUM(total_women) AS women
+            FROM (
+                SELECT
+                    age,
+                    total_men,
+                    total_women,
+                    CASE
+                        WHEN age BETWEEN 0 AND 4 THEN '0–4'
+                        WHEN age BETWEEN 5 AND 9 THEN '5–9'
+                        WHEN age BETWEEN 10 AND 14 THEN '10–14'
+                        WHEN age BETWEEN 15 AND 19 THEN '15–19'
+                        WHEN age BETWEEN 20 AND 24 THEN '20–24'
+                        WHEN age BETWEEN 25 AND 29 THEN '25–29'
+                        WHEN age BETWEEN 30 AND 34 THEN '30–34'
+                        WHEN age BETWEEN 35 AND 39 THEN '35–39'
+                        WHEN age BETWEEN 40 AND 44 THEN '40–44'
+                        WHEN age BETWEEN 45 AND 49 THEN '45–49'
+                        WHEN age BETWEEN 50 AND 54 THEN '50–54'
+                        WHEN age BETWEEN 55 AND 59 THEN '55–59'
+                        WHEN age BETWEEN 60 AND 64 THEN '60–64'
+                        WHEN age BETWEEN 65 AND 69 THEN '65–69'
+                        WHEN age BETWEEN 70 AND 74 THEN '70–74'
+                        WHEN age BETWEEN 75 AND 79 THEN '75–79'
+                        ELSE '80+'
+                    END AS age_group
+                FROM {project_settings.clickhouse.CLICKHOUSE_DATABASE}.age_gender_distribution
+            )
+            GROUP BY age_group
+            ORDER BY
+                CASE age_group
+                    WHEN '0–4' THEN 1
+                    WHEN '5–9' THEN 2
+                    WHEN '10–14' THEN 3
+                    WHEN '15–19' THEN 4
+                    WHEN '20–24' THEN 5
+                    WHEN '25–29' THEN 6
+                    WHEN '30–34' THEN 7
+                    WHEN '35–39' THEN 8
+                    WHEN '40–44' THEN 9
+                    WHEN '45–49' THEN 10
+                    WHEN '50–54' THEN 11
+                    WHEN '55–59' THEN 12
+                    WHEN '60–64' THEN 13
+                    WHEN '65–69' THEN 14
+                    WHEN '70–74' THEN 15
+                    WHEN '75–79' THEN 16
+                    WHEN '80+' THEN 17
+                END
+        """
+
+        result = await asyncio.to_thread(
+            self._client.query,
+            query
+        )
+        columns = result.column_names
+        rows = result.result_rows
+        
+        if rows:
+            return [dict(zip(columns, row)) for row in rows]
+        else:
+            return []
